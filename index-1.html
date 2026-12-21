@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gym Staff</title>
+<style>
+  :root { --bg:#0b0b12; --card:#171722; --text:#f2f2f7; --muted:#9a9ab0; --accent:#c6f432; --bad:#ff5c7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); padding:16px 16px 90px; }
+  .wrap { max-width:480px; margin:0 auto; }
+  .card { background:var(--card); border-radius:16px; padding:20px; margin-bottom:12px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:0; }
+  p.sub { color:var(--muted); margin:0 0 16px; font-size:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+  input, select, textarea { width:100%; padding:12px; border-radius:10px; border:1px solid #2c2c3d;
+          background:#0f0f18; color:var(--text); font-size:16px; font-family:inherit; }
+  button { width:100%; margin-top:16px; padding:14px; border:0; border-radius:10px;
+           background:var(--accent); color:#111; font-size:16px; font-weight:700; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid #2c2c3d; }
+  button:disabled { opacity:.5; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .top button { width:auto; margin:0; padding:8px 14px; font-size:14px; }
+  .row { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .days { color:var(--bad); font-weight:700; font-size:20px; text-align:right; }
+  .days small { display:block; color:var(--muted); font-weight:400; font-size:12px; }
+  .meta { color:var(--muted); font-size:13px; margin-top:6px; }
+  .warn { color:var(--bad); }
+  .actions { display:flex; gap:8px; margin-top:12px; }
+  .actions a, .actions button { flex:1; text-align:center; padding:12px; border-radius:10px; text-decoration:none;
+               font-weight:700; font-size:15px; margin:0; }
+  .call { background:var(--accent); color:#111; }
+  .wa { background:#25d366; color:#111; }
+  .log { background:#2c2c3d; color:var(--text); border:0; }
+  .form { margin-top:12px; border-top:1px solid #2c2c3d; padding-top:4px; }
+  .member { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .member button { width:auto; margin:0; padding:12px 18px; flex-shrink:0; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:#10101a; border-top:1px solid #2c2c3d;
+        padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); gap:8px; }
+  nav button { margin:0; background:transparent; color:var(--muted); padding:12px 2px; font-size:14px; white-space:nowrap; }
+  nav button.active { background:#2c2c3d; color:var(--accent); }
+  #msg { margin:10px 0; font-size:14px; min-height:20px; } .err { color:var(--bad); } .ok { color:var(--accent); }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="loginView" class="card">
+    <h1>Gym Staff</h1>
+    <p class="sub">Retention pilot</p>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Log in</button>
+    </form>
+  </div>
+
+  <div id="homeView" class="hidden">
+    <div class="top">
+      <div><h1 id="title">Red list</h1><p class="sub" id="count" style="margin:0"></p></div>
+      <button class="ghost" id="logout" type="button">Log out</button>
+    </div>
+
+    <div id="redView"><div id="list"></div></div>
+
+    <div id="renewView" class="hidden"><div id="renewals"></div></div>
+
+    <div id="moneyView" class="hidden"><div id="money"></div></div>
+
+    <div id="checkinView" class="hidden">
+      <button id="addToggle" class="ghost" type="button" style="margin:0 0 8px">+ Add or renew member</button>
+      <form id="addForm" class="card hidden" novalidate>
+        <label for="newType">Member type</label>
+        <select id="newType"><option value="new">New joiner (paying now)</option><option value="renew">Renewal (paying now)</option><option value="existing">Old member not yet in app (no payment)</option></select>
+        <div id="nameBox">
+          <label for="newName">Name</label>
+          <input id="newName" type="text" autocomplete="off">
+        </div>
+        <label for="newPhone">Mobile number (10 digits)</label>
+        <input id="newPhone" type="tel" inputmode="numeric" autocomplete="off">
+        <div class="meta" id="found"></div>
+        <label for="newPlan">Plan</label>
+        <select id="newPlan"></select>
+        <div id="startBox">
+          <label for="newStart">Start date</label>
+          <input id="newStart" type="date">
+          <div class="meta" id="newEnd"></div>
+        </div>
+        <div id="expiryBox" class="hidden">
+          <label for="oldExpiry">Current membership expires on</label>
+          <input id="oldExpiry" type="date">
+        </div>
+        <div id="payBox">
+        <label for="newAmount">Amount received (₹)</label>
+        <input id="newAmount" type="number" min="0" inputmode="numeric">
+        <label for="newMethod">Paid by</label>
+        <select id="newMethod"><option value="">Select Cash or UPI...</option><option value="cash">Cash</option><option value="upi">UPI</option></select>
+        </div>
+        <label id="consentBox" style="display:flex; gap:10px; align-items:flex-start">
+          <input id="newConsent" type="checkbox" style="width:auto; margin:2px 0 0">
+          <span>Member agrees to the gym saving their details and contacting them about visits and renewals.</span>
+        </label>
+        <button id="newSave" type="submit">Add member</button>
+      </form>
+      <label for="search">Search name or phone</label>
+      <input id="search" type="search" placeholder="e.g. Priya or 98000" autocomplete="off">
+      <label for="reason">Note (optional)</label>
+      <input id="reason" type="text" placeholder="Default: Front desk check-in">
+      <div id="results" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <div id="msg"></div>
+</div>
+
+<nav id="nav" class="hidden">
+  <button id="tabRed" class="active" type="button">Red list</button>
+  <button id="tabCheckin" type="button">Check-in</button>
+  <button id="tabRenew" type="button">Renewals</button>
+  <button id="tabMoney" type="button">Money</button>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  const SUPABASE_URL = "https://qlkjrcedambjlytdkzdr.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_663W4Q2qgQSgiVq49VR2Uw_b4zbodcy";
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = id => document.getElementById(id);
+  let currentUser = null;
+
+  const OUTCOMES = [
+    ["will_return",  "Will return",  3],
+    ["injured",      "Injured",      7],
+    ["travelling",   "Travelling",   7],
+    ["timing_issue", "Timing issue", 3],
+    ["unhappy",      "Unhappy",      1],
+    ["no_response",  "No response",  2],
+    ["cancelled",    "Cancelled",    null]
+  ];
+
+  function say(t, c) { $("msg").textContent = t; $("msg").className = c || ""; }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function dateInDays(n) {
+    const d = new Date(); d.setDate(d.getDate() + n);
+    const p = x => String(x).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  // ---------- tabs ----------
+  let currentTab = "red";
+  const TABS = {
+    red:     { view: "redView",     tab: "tabRed",     title: "Red list" },
+    checkin: { view: "checkinView", tab: "tabCheckin", title: "Check-in" },
+    renew:   { view: "renewView",   tab: "tabRenew",   title: "Renewals" },
+    money:   { view: "moneyView",   tab: "tabMoney",   title: "Money" }
+  };
+  function setTab(name) {
+    currentTab = name;
+    for (const [key, t] of Object.entries(TABS)) {
+      $(t.view).classList.toggle("hidden", key !== name);
+      $(t.tab).classList.toggle("active", key === name);
+    }
+    $("title").textContent = TABS[name].title;
+    $("count").textContent = "";
+    say("");
+    if (name === "red") loadRedList();
+    else if (name === "renew") loadRenewals();
+    else if (name === "money") loadMoney();
+    else { say(""); }
+  }
+  for (const [key, t] of Object.entries(TABS)) $(t.tab).addEventListener("click", () => setTab(key));
+
+  async function showHome(user) {
+    const { data: isStaff, error: se } = await db.rpc("is_staff");
+    if (se || isStaff !== true) {
+      say("This account is not staff.", "err");
+      await db.auth.signOut();
+      return;
+    }
+    currentUser = user;
+    $("loginView").classList.add("hidden");
+    $("homeView").classList.remove("hidden");
+    $("nav").classList.remove("hidden");
+    say("");
+    setTab("red");
+  }
+
+  // ---------- red list ----------
+  function buildForm(member) {
+    const form = el("div", "form hidden");
+    form.append(el("label", "", "Outcome"));
+    const sel = el("select");
+    const blank = el("option", "", "Select outcome...");
+    blank.value = "";
+    sel.append(blank);
+    for (const [v, label] of OUTCOMES) { const o = el("option", "", label); o.value = v; sel.append(o); }
+    form.append(sel);
+
+    const dateLabel = el("label", "", "Next action date");
+    const date = el("input"); date.type = "date";
+    form.append(dateLabel, date);
+
+    form.append(el("label", "", "Notes (optional)"));
+    const notes = el("textarea"); notes.rows = 2;
+    form.append(notes);
+
+    const save = el("button", "", "Save outcome");
+    save.type = "button";
+    form.append(save);
+
+    sel.addEventListener("change", () => {
+      const o = OUTCOMES.find(x => x[0] === sel.value);
+      if (!o) return;
+      if (o[2] === null) { date.value = ""; dateLabel.classList.add("hidden"); date.classList.add("hidden"); }
+      else { dateLabel.classList.remove("hidden"); date.classList.remove("hidden"); date.value = dateInDays(o[2]); }
+    });
+
+    save.addEventListener("click", async () => {
+      if (!sel.value) { say("Pick an outcome first.", "err"); return; }
+      const needsDate = sel.value !== "cancelled";
+      if (needsDate && !date.value) { say("Pick a next action date.", "err"); return; }
+      save.disabled = true; say("Saving...");
+      const { error } = await db.from("followups").insert({
+        member_id: member.member_id,
+        outcome: sel.value,
+        notes: notes.value.trim() || null,
+        next_action_date: needsDate ? date.value : null,
+        staff_id: currentUser.id
+      });
+      save.disabled = false;
+      if (error) { say("Could not save: " + error.message, "err"); return; }
+      await loadRedList();
+      say("Saved for " + member.name + ".", "ok");
+    });
+    return form;
+  }
+
+  async function loadRedList() {
+    $("list").replaceChildren();
+    $("count").textContent = "Loading...";
+    const { data, error } = await db.from("red_list")
+      .select("member_id,name,phone,plan_name,expiry_date,last_visit,days_absent,last_outcome")
+      .order("days_absent", { ascending: false });
+    if (currentTab !== "red") return;
+    $("list").replaceChildren();
+    if (error) { say("Could not load red list: " + error.message, "err"); $("count").textContent = ""; return; }
+    $("count").textContent = data.length + " to contact today";
+    if (data.length === 0) {
+      const c = el("div", "card"); c.append(el("p", "sub", "Nobody left to contact today."));
+      $("list").append(c); return;
+    }
+    for (const r of data) {
+      const card = el("div", "card");
+      const row = el("div", "row");
+      const left = el("div");
+      left.append(el("h2", "", r.name));
+      left.append(el("div", "meta", r.plan_name + " · expires " + r.expiry_date));
+      left.append(el("div", "meta", "Last visit " + new Date(r.last_visit).toLocaleDateString("en-IN")));
+      const right = el("div", "days", String(r.days_absent));
+      right.append(el("small", "", "days absent"));
+      row.append(left, right);
+
+      const actions = el("div", "actions");
+      const call = el("a", "call", "Call"); call.href = "tel:+" + r.phone;
+      const wa = el("a", "wa", "WhatsApp");
+      wa.href = "https://wa.me/" + r.phone + "?text=" + encodeURIComponent(
+        "Hi " + r.name + ", we haven't seen you at the gym for a while. Is everything okay? Let us know if you need any help with timing or training.");
+      wa.target = "_blank"; wa.rel = "noopener";
+      const log = el("button", "log", "Log outcome"); log.type = "button";
+      actions.append(call, wa, log);
+
+      const form = buildForm(r);
+      log.addEventListener("click", () => form.classList.toggle("hidden"));
+      card.append(row, actions, form);
+      $("list").append(card);
+    }
+  }
+
+  // ---------- renewals ----------
+  const PLANS = { Monthly: 1, Quarterly: 3, Yearly: 12 };
+  // PLACEHOLDER prices in rupees. Replace with the gym's real prices.
+  const PRICES = { Monthly: 1000, Quarterly: 2700, Yearly: 9000 };
+
+  // New term starts the day after the old one ends.
+  function renewalDates(oldExpiry, months) {
+    const start = new Date(oldExpiry + "T00:00:00Z");
+    start.setUTCDate(start.getUTCDate() + 1);
+    const y = start.getUTCFullYear(), m = start.getUTCMonth() + months, d = start.getUTCDate();
+    const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const end = new Date(Date.UTC(y, m, Math.min(d, lastDay)));
+    if (d <= lastDay) end.setUTCDate(end.getUTCDate() - 1);
+    return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+  }
+
+  function buildRenewForm(r) {
+    const form = el("div", "form hidden");
+    form.append(el("label", "", "New plan"));
+    const sel = el("select");
+    for (const name of Object.keys(PLANS)) { const o = el("option", "", name); o.value = name; sel.append(o); }
+    if (PLANS[r.plan_name]) sel.value = r.plan_name;
+    const preview = el("div", "meta");
+    const show = () => {
+      const t = renewalDates(r.expiry_date, PLANS[sel.value]);
+      preview.textContent = "Runs " + t.start + " to " + t.end;
+    };
+    const amount = el("input"); amount.type = "number"; amount.min = "0"; amount.step = "1"; amount.inputMode = "numeric";
+    const method = el("select");
+    for (const [v, label] of [["", "Select Cash or UPI..."], ["cash", "Cash"], ["upi", "UPI"]]) {
+      const o = el("option", "", label); o.value = v; method.append(o);
+    }
+    sel.addEventListener("change", () => { show(); amount.value = PRICES[sel.value]; });
+    amount.value = PRICES[sel.value];
+    show();
+    const save = el("button", "", "Confirm renewal"); save.type = "button";
+    form.append(sel, preview, el("label", "", "Amount received (₹)"), amount,
+      el("label", "", "Paid by"), method, save);
+
+    save.addEventListener("click", async () => {
+      const rupees = Number(amount.value);
+      if (amount.value === "" || !(rupees >= 0)) { say("Enter the amount received.", "err"); return; }
+      if (!method.value) { say("Pick Cash or UPI.", "err"); return; }
+      save.disabled = true; say("Saving...");
+      const t = renewalDates(r.expiry_date, PLANS[sel.value]);
+      const { error } = await db.rpc("renew_membership", {
+        p_member_id: r.member_id,
+        p_old_expiry: r.expiry_date,
+        p_plan_name: sel.value,
+        p_start: t.start,
+        p_expiry: t.end,
+        p_amount_paise: Math.round(rupees * 100),
+        p_method: method.value
+      });
+      if (error) { save.disabled = false; say("Could not renew: " + error.message, "err"); return; }
+      await loadRenewals();
+      say("Renewed " + r.name + " until " + t.end + ". ₹" + rupees + " by " + (method.value === "upi" ? "UPI" : "cash") + ".", "ok");
+    });
+    return form;
+  }
+
+  async function loadRenewals() {
+    $("renewals").replaceChildren();
+    $("count").textContent = "Loading...";
+    const { data, error } = await db.from("renewal_list")
+      .select("member_id,name,phone,plan_name,expiry_date")
+      .order("expiry_date");
+    if (currentTab !== "renew") return;
+    $("renewals").replaceChildren();
+    if (error) { say("Could not load renewals: " + error.message, "err"); $("count").textContent = ""; return; }
+    $("count").textContent = data.length + " expiring within 7 days";
+    if (data.length === 0) {
+      const c = el("div", "card"); c.append(el("p", "sub", "No renewals due."));
+      $("renewals").append(c); return;
+    }
+    const today = new Date(dateInDays(0));
+    for (const r of data) {
+      const card = el("div", "card");
+      const row = el("div", "row");
+      const left = el("div");
+      const nice = new Date(r.expiry_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      left.append(el("h2", "", r.name));
+      left.append(el("div", "meta", r.plan_name + " · expires " + nice));
+      const n = Math.round((new Date(r.expiry_date) - today) / 86400000);
+      const right = el("div", "days", n <= 0 ? "Today" : String(n));
+      if (n > 0) right.append(el("small", "", n === 1 ? "day left" : "days left"));
+      row.append(left, right);
+
+      const actions = el("div", "actions");
+      const call = el("a", "call", "Call"); call.href = "tel:+" + r.phone;
+      const wa = el("a", "wa", "WhatsApp");
+      wa.href = "https://wa.me/" + r.phone + "?text=" + encodeURIComponent(
+        "Hi " + r.name + ", your " + r.plan_name + " gym membership expires on " + nice + ". Would you like to renew it?");
+      wa.target = "_blank"; wa.rel = "noopener";
+      actions.append(call, wa);
+      const mark = el("button", "log", "Mark renewed"); mark.type = "button";
+      actions.append(mark);
+      const form = buildRenewForm(r);
+      mark.addEventListener("click", () => form.classList.toggle("hidden"));
+      card.append(row, actions, form);
+      $("renewals").append(card);
+    }
+  }
+
+  // ---------- money ----------
+  const istDay = d => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const rs = paise => "₹" + (paise / 100).toLocaleString("en-IN");
+
+  function totalsCard(title, rows) {
+    const sum = list => list.reduce((t, r) => t + r.amount_paise, 0);
+    const card = el("div", "card");
+    card.append(el("h2", "", title + ": " + rs(sum(rows))));
+    for (const [method, label] of [["cash", "Cash"], ["upi", "UPI"]]) {
+      const part = rows.filter(r => r.method === method);
+      card.append(el("div", "meta", label + " " + rs(sum(part)) + " · " + part.length + (part.length === 1 ? " payment" : " payments")));
+    }
+    return card;
+  }
+
+  async function loadMoney() {
+    const box = $("money");
+    box.replaceChildren();
+    $("count").textContent = "Loading...";
+    const today = istDay(Date.now());
+    const { data, error } = await db.from("renewal_payments")
+      .select("plan_name,amount_paise,method,paid_at,members(name)")
+      .gte("paid_at", today.slice(0, 8) + "01T00:00:00+05:30")
+      .order("paid_at", { ascending: false });
+    if (currentTab !== "money") return;
+    box.replaceChildren();
+    $("count").textContent = "";
+    if (error) { say("Could not load payments: " + error.message, "err"); return; }
+    const todays = data.filter(r => istDay(r.paid_at) === today);
+    box.append(totalsCard("Today", todays), totalsCard("This month", data));
+    if (todays.length === 0) { box.append(el("p", "sub", "No payments recorded today.")); return; }
+    for (const r of todays) {
+      const card = el("div", "card");
+      const time = new Date(r.paid_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+      card.append(el("h2", "", (r.members ? r.members.name : "Member") + " · " + rs(r.amount_paise)));
+      card.append(el("div", "meta", r.plan_name + " · " + (r.method === "upi" ? "UPI" : "Cash") + " · " + time));
+      box.append(card);
+    }
+  }
+
+  // ---------- add member ----------
+  for (const name of Object.keys(PLANS)) { const o = el("option", "", name); o.value = name; $("newPlan").append(o); }
+
+  function newTerm() {
+    const before = new Date($("newStart").value + "T00:00:00Z");
+    before.setUTCDate(before.getUTCDate() - 1);
+    return renewalDates(before.toISOString().slice(0, 10), PLANS[$("newPlan").value]);
+  }
+  function showNewEnd() {
+    if (isRenew()) {
+      if (found) {
+        const t = renewTerm();
+        $("found").textContent = $("found").textContent.split(" | ")[0] + " | New term " + t.start + " to " + t.end;
+      }
+      return;
+    }
+    $("newEnd").textContent = $("newStart").value ? "Expires " + newTerm().end : "";
+  }
+  const isExisting = () => $("newType").value === "existing";
+  const isRenew = () => $("newType").value === "renew";
+  let found = null;       // member being renewed
+  let lookupSeq = 0;
+
+  function cleanPhone() {
+    let phone = $("newPhone").value.replace(/\D/g, "");
+    if (phone.length === 12 && phone.startsWith("91")) phone = phone.slice(2);
+    if (phone.length === 11 && phone.startsWith("0")) phone = phone.slice(1);
+    return phone;
+  }
+  async function lookupMember() {
+    const seq = ++lookupSeq;
+    found = null;
+    $("found").className = "meta";
+    $("found").textContent = "";
+    showNewEnd();
+    const phone = cleanPhone();
+    if (!isRenew() || !/^[6-9]\d{9}$/.test(phone)) return;
+    $("found").textContent = "Searching...";
+    const { data, error } = await db.from("members")
+      .select("id,name,status,memberships(plan_name,expiry_date,status)")
+      .eq("phone", "91" + phone).limit(1);
+    if (seq !== lookupSeq) return;
+    const warn = t => { $("found").className = "meta warn"; $("found").textContent = t; };
+    if (error) return warn("Search failed: " + error.message);
+    const m = data[0];
+    if (!m) return warn("No member has this number. Check it, or add them as a new joiner.");
+    if (m.status !== "active") return warn(m.name + " is marked " + m.status + " and can't be renewed here.");
+    const ms = latestMembership(m.memberships);
+    if (!ms) return warn(m.name + " has no earlier membership on record.");
+    found = { id: m.id, name: m.name, expiry: ms.expiry_date };
+    const expired = ms.expiry_date < dateInDays(0);
+    $("found").textContent = m.name + " · " + ms.plan_name + (expired ? " expired " : " expires ") + ms.expiry_date;
+    if (PLANS[ms.plan_name]) { $("newPlan").value = ms.plan_name; $("newAmount").value = PRICES[ms.plan_name]; }
+    showNewEnd();
+  }
+  // Expired: the new term starts today. Still running: the day after it ends.
+  function renewTerm() {
+    const d = new Date(dateInDays(0) + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 1);
+    const yesterday = d.toISOString().slice(0, 10);
+    return renewalDates(found.expiry > yesterday ? found.expiry : yesterday, PLANS[$("newPlan").value]);
+  }
+  function showType() {
+    $("startBox").classList.toggle("hidden", isExisting() || isRenew());
+    $("nameBox").classList.toggle("hidden", isRenew());
+    $("consentBox").classList.toggle("hidden", isRenew());
+    $("newSave").textContent = isRenew() ? "Renew membership" : "Add member";
+    $("payBox").classList.toggle("hidden", isExisting());
+    $("expiryBox").classList.toggle("hidden", !isExisting());
+  }
+  // Start date worked back from the expiry date, never later than today for a live plan.
+  function oldTerm() {
+    const expiry = $("oldExpiry").value;
+    const d = new Date(expiry + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + 1);
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() - PLANS[$("newPlan").value];
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    let start = new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), last))).toISOString().slice(0, 10);
+    const today = dateInDays(0);
+    if (start > today && expiry >= today) start = today;
+    return { start: start, end: expiry };
+  }
+  $("newType").addEventListener("change", () => { showType(); say(""); lookupMember(); });
+  $("newPhone").addEventListener("input", lookupMember);
+
+  function resetAddForm() {
+    $("addForm").reset();
+    found = null; lookupSeq++;
+    $("found").textContent = "";
+    showType();
+    $("newStart").value = dateInDays(0);
+    $("newAmount").value = PRICES[$("newPlan").value];
+    showNewEnd();
+  }
+  $("addToggle").addEventListener("click", () => {
+    if ($("addForm").classList.toggle("hidden")) return;
+    resetAddForm(); say("");
+  });
+  $("newPlan").addEventListener("change", () => { $("newAmount").value = PRICES[$("newPlan").value]; showNewEnd(); });
+  $("newStart").addEventListener("change", showNewEnd);
+
+  $("addForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("newName").value.trim();
+    const phone = cleanPhone();
+    const rupees = Number($("newAmount").value);
+    const renewing = isRenew();
+    if (!renewing && !name) return say("Enter the name.", "err");
+    if (!/^[6-9]\d{9}$/.test(phone)) return say("Enter a valid 10-digit mobile number.", "err");
+    const existing = isExisting();
+    if (renewing) {
+      if (!found) return say("Enter the member's number and wait for their name to appear.", "err");
+      if ($("newAmount").value === "" || !(rupees >= 0)) return say("Enter the amount received.", "err");
+      if (!$("newMethod").value) return say("Pick Cash or UPI.", "err");
+    } else if (existing) {
+      if (!$("oldExpiry").value) return say("Pick the expiry date.", "err");
+    } else {
+      if (!$("newStart").value) return say("Pick a start date.", "err");
+      if ($("newAmount").value === "" || !(rupees >= 0)) return say("Enter the amount received.", "err");
+      if (!$("newMethod").value) return say("Pick Cash or UPI.", "err");
+    }
+    if (!renewing && !$("newConsent").checked) return say("The member must agree before you save their details.", "err");
+    $("newSave").disabled = true; say("Saving...");
+    if (renewing) {
+      const member = found, term = renewTerm();
+      const { error: re } = await db.rpc("renew_membership", {
+        p_member_id: member.id, p_old_expiry: member.expiry, p_plan_name: $("newPlan").value,
+        p_start: term.start, p_expiry: term.end,
+        p_amount_paise: Math.round(rupees * 100), p_method: $("newMethod").value
+      });
+      $("newSave").disabled = false;
+      if (re) return say("Could not renew: " + re.message, "err");
+      resetAddForm();
+      $("addForm").classList.add("hidden");
+      $("search").value = "91" + phone;
+      await runSearch();
+      say("Renewed " + member.name + " until " + term.end + ".", "ok");
+      return;
+    }
+    const t = existing ? oldTerm() : newTerm();
+    const args = { p_name: name, p_phone: "91" + phone, p_consent: true,
+      p_plan_name: $("newPlan").value, p_start: t.start, p_expiry: t.end };
+    if (!existing) { args.p_amount_paise = Math.round(rupees * 100); args.p_method = $("newMethod").value; }
+    const { error } = await db.rpc(existing ? "add_existing_member" : "add_member", args);
+    $("newSave").disabled = false;
+    if (error) return say("Could not add: " + error.message, "err");
+    resetAddForm();
+    $("addForm").classList.add("hidden");
+    $("search").value = "91" + phone;
+    await runSearch();
+    say("Added " + name + ". Tap Check in if they are training today.", "ok");
+  });
+
+  // ---------- check-in ----------
+  let searchTimer = null;
+  let searchSeq = 0;
+
+  function latestMembership(list) {
+    const live = (list || []).filter(m => m.status === "active" || m.status === "frozen");
+    live.sort((a, b) => (a.expiry_date < b.expiry_date ? 1 : -1));
+    return live[0] || null;
+  }
+
+  async function runSearch() {
+    const raw = $("search").value.trim();
+    const q = raw.replace(/[,()%*\\]/g, " ").trim();
+    const box = $("results");
+    if (q.length < 2) { box.replaceChildren(); return; }
+    const seq = ++searchSeq;
+    const { data, error } = await db.from("members")
+      .select("id,name,phone,status,memberships(plan_name,expiry_date,status)")
+      .or("name.ilike.%" + q + "%,phone.ilike.%" + q + "%")
+      .order("name")
+      .limit(10);
+    if (seq !== searchSeq) return;           // a newer search is running
+    box.replaceChildren();
+    if (error) { say("Search failed: " + error.message, "err"); return; }
+    if (data.length === 0) { box.append(el("p", "sub", "No member found.")); return; }
+
+    for (const m of data) {
+      const card = el("div", "card");
+      const row = el("div", "member");
+      const info = el("div");
+      info.append(el("h2", "", m.name));
+      info.append(el("div", "meta", "+" + m.phone));
+      const ms = latestMembership(m.memberships);
+      const today = dateInDays(0);
+      if (m.status !== "active") {
+        info.append(el("div", "meta warn", "Member status: " + m.status));
+      } else if (!ms) {
+        info.append(el("div", "meta warn", "No active membership"));
+      } else if (ms.expiry_date < today) {
+        info.append(el("div", "meta warn", ms.plan_name + " expired " + ms.expiry_date));
+      } else {
+        info.append(el("div", "meta", ms.plan_name + " · expires " + ms.expiry_date));
+      }
+      const btn = el("button", "", "Check in"); btn.type = "button";
+      if (m.status !== "active") btn.disabled = true;
+      btn.addEventListener("click", async () => {
+        btn.disabled = true; say("Checking in " + m.name + "...");
+        const { error: e } = await db.rpc("staff_check_in", {
+          p_member_id: m.id,
+          p_reason: $("reason").value.trim() || null
+        });
+        if (e) { btn.disabled = false; say(m.name + ": " + e.message, "err"); return; }
+        btn.textContent = "Done";
+        say("Checked in " + m.name + ".", "ok");
+      });
+      row.append(info, btn);
+      card.append(row);
+      box.append(card);
+    }
+  }
+
+  $("search").addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runSearch, 300);
+  });
+
+  // ---------- auth ----------
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    say("Logging in...");
+    try {
+      const { data, error } = await db.auth.signInWithPassword({
+        email: $("email").value.trim(), password: $("password").value });
+      if (error) { say(error.message, "err"); return; }
+      showHome(data.user);
+    } catch (err) { say("Could not reach Supabase.", "err"); }
+  });
+
+  $("logout").addEventListener("click", async () => {
+    await db.auth.signOut();
+    currentUser = null;
+    $("homeView").classList.add("hidden");
+    $("nav").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+    $("results").replaceChildren();
+    $("search").value = "";
+    $("addForm").reset();
+    $("addForm").classList.add("hidden");
+    say("");
+  });
+
+  db.auth.getSession().then(({ data }) => { if (data.session) showHome(data.session.user); });
+</script>
+</body>
+</html>
