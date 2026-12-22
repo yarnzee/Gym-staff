@@ -29,12 +29,10 @@
 <div class="wrap">
   <div class="card">
     <h1>Gym check-in</h1>
-    <p class="sub">Enter your mobile number and PIN.</p>
+    <p class="sub">Enter your 4-digit PIN.</p>
     <form id="form" novalidate>
-      <label for="phone">Mobile number</label>
-      <input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10 digits">
-      <label for="pin">4-digit PIN</label>
-      <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+      <label for="pin">Your PIN</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="font-size:32px; text-align:center; letter-spacing:10px">
       <button id="go" type="submit">Check in</button>
     </form>
     <div id="msg" aria-live="polite"></div>
@@ -48,8 +46,6 @@
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
   const $ = id => document.getElementById(id);
 
-  try { $("phone").value = localStorage.getItem("gym_phone") || ""; } catch (e) {}
-
   function show(big, small, cls) {
     const m = $("msg");
     m.replaceChildren();
@@ -60,26 +56,25 @@
 
   $("form").addEventListener("submit", async e => {
     e.preventDefault();
-    const digits = $("phone").value.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
-    if (!/^[6-9]\d{9}$/.test(digits)) return show("Check your number", "Enter your 10-digit mobile number.", "err");
     if (!/^\d{4}$/.test($("pin").value)) return show("Check your PIN", "Your PIN is 4 digits.", "err");
     $("go").disabled = true; show("Checking...", "", "note");
     let res;
-    try { res = await db.rpc("self_check_in", { p_phone: digits, p_pin: $("pin").value }); }
+    try { res = await db.rpc("self_check_in", { p_pin: $("pin").value }); }
     catch (err) { res = { error: err }; }
     $("go").disabled = false;
     $("pin").value = "";
     if (res.error) return show("No connection", "Please try again, or see the front desk.", "err");
     const r = res.data || {};
     if (r.status === "ok") {
-      try { localStorage.setItem("gym_phone", digits); } catch (e) {}
       if (r.expired) show("Welcome, " + r.name, "Your membership has expired. Please renew at the front desk.", "err");
       else if (r.already) show("Already checked in", "Welcome back, " + r.name + ".", "ok");
       else show("You're in, " + r.name + "!", "Have a great workout.", "ok");
+    } else if (r.status === "paused") {
+      show("Check-in paused", "Too many wrong PINs. Please see the front desk.", "err");
     } else if (r.status === "busy") {
       show("Please wait a moment", "Too many tries. Ask the front desk to check you in.", "err");
     } else {
-      show("Could not check you in", "Check your number and PIN, or see the front desk.", "err");
+      show("PIN not recognised", "Check your PIN, or see the front desk.", "err");
     }
   });
 </script>

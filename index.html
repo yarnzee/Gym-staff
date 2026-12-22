@@ -187,7 +187,7 @@
 <div id="qrOverlay" class="hidden">
   <h2>Scan to check in</h2>
   <div id="qrSvg"></div>
-  <p>Scan with your phone camera,<br>then enter your mobile number and PIN.</p>
+  <p>Scan with your phone camera,<br>then enter your PIN.</p>
   <button id="qrClose" type="button">Close</button>
 </div>
 
@@ -564,7 +564,10 @@
     showPin();
     const setPin = async custom => {
       const { data: pin, error } = await db.rpc("set_member_pin", { p_member_id: m.id, p_pin: custom });
-      if (error) { say("Could not set PIN: " + error.message, "err"); return; }
+      if (error) {
+        if (/already assigned/.test(error.message)) alert("This PIN is already assigned to another member. Please choose a different PIN.");
+        say("Could not set PIN: " + error.message, "err"); return;
+      }
       m.pin_plain = pin; showPin(); say("PIN saved for " + m.name + ".", "ok");
     };
     const rnd = el("button", "log", "New random PIN"); rnd.type = "button"; rnd.style.marginTop = "12px";
@@ -627,8 +630,8 @@
     const who = a.members ? a.members.name : "Unknown number";
     switch (a.kind) {
       case "not_member": return ["Not a member", "Someone who is not a member tried to check in with this number."];
-      case "wrong_pin":  return [who, "Entered a wrong PIN."];
-      case "locked":     return [who, "Locked out for 15 minutes after 5 wrong PINs. Someone may be guessing."];
+      case "wrong_pin":  return ["Wrong PIN", "Someone entered a PIN that belongs to no member."];
+      case "locked":     return ["Self check-in paused", "8 wrong PINs in 10 minutes. QR check-in is paused for a while. Someone may be guessing PINs."];
       case "inactive":   return [who, "Account is not active but tried to check in."];
       case "expired":    return [who, "Checked in with an expired membership. Ask them to renew."];
       default:           return [who, a.kind];
@@ -664,9 +667,8 @@
       const when = new Date(a.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
       card.append(el("h2", "", title));
       card.append(el("div", "meta warn", detail));
-      card.append(el("div", "meta", "+" + a.phone + " · " + when));
+      card.append(el("div", "meta", (a.phone ? "+" + a.phone + " · " : "") + when));
       const actions = el("div", "actions");
-      const call = el("a", "call", "Call"); call.href = "tel:+" + a.phone;
       const done = el("button", "log", "Dismiss"); done.type = "button";
       done.addEventListener("click", async () => {
         done.disabled = true;
@@ -674,7 +676,8 @@
         if (e) { done.disabled = false; say("Could not dismiss: " + e.message, "err"); return; }
         card.remove(); refreshAlertCount();
       });
-      actions.append(call, done);
+      if (a.phone) { const call = el("a", "call", "Call"); call.href = "tel:+" + a.phone; actions.append(call); }
+      actions.append(done);
       card.append(actions);
       box.append(card);
     }
@@ -845,6 +848,11 @@
     }
     const pinMode = $("newPinMode").value, customPin = $("newPinCustom").value.trim();
     if (!renewing && pinMode === "custom" && !/^\d{4}$/.test(customPin)) return say("A custom PIN is exactly 4 digits.", "err");
+    if (!renewing && pinMode === "custom") {
+      const { data: free, error: ae } = await db.rpc("pin_available", { p_pin: customPin });
+      if (ae) return say("Could not check the PIN: " + ae.message, "err");
+      if (!free) { alert("This PIN is already assigned to another member. Please choose a different PIN."); return say("PIN already assigned. Choose a different one.", "err"); }
+    }
     if (!renewing && !$("newConsent").checked) return say("The member must agree before you save their details.", "err");
     $("newSave").disabled = true; say("Saving...");
     if (renewing) {
