@@ -34,6 +34,7 @@
   .actions { display:flex; gap:8px; margin-top:12px; }
   .actions a, .actions button { flex:1; text-align:center; padding:12px; border-radius:10px; text-decoration:none;
                font-weight:700; font-size:15px; margin:0; }
+  .actions a, .actions button { display:flex; align-items:center; justify-content:center; }
   .call { background:var(--accent); color:#111; }
   .wa { background:#25d366; color:#111; }
   .log { background:#2c2c3d; color:var(--text); border:0; }
@@ -42,14 +43,44 @@
   .member button { width:auto; margin:0; padding:12px 18px; flex-shrink:0; }
   nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:#10101a; border-top:1px solid #2c2c3d;
         padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); gap:8px; }
-  nav button { margin:0; background:transparent; color:var(--muted); padding:12px 2px; font-size:13px; white-space:nowrap; }
-  nav button.hot { color:var(--bad); font-weight:700; }
-  nav button.active { background:#2c2c3d; color:var(--accent); }
+  nav { gap:4px; }
+  nav button { flex:1; margin:0; background:transparent; color:var(--muted); padding:8px 2px 6px; font-size:11px; font-weight:600;
+               white-space:nowrap; display:flex; flex-direction:column; align-items:center; gap:4px; position:relative; border-radius:12px; }
+  nav button.active { background:#1f1f2e; color:var(--accent); }
+  .ic { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+  .badge { position:absolute; top:2px; left:calc(50% + 4px); min-width:17px; height:17px; padding:0 4px; border-radius:9px;
+           background:var(--bad); color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .menu { display:flex; align-items:center; gap:14px; width:100%; margin:10px 0 0; padding:14px 16px; text-align:left;
+          background:var(--card); color:var(--text); border:1px solid #20202e; border-radius:16px; font-size:16px; font-weight:600; }
+  .menu .ico { width:42px; height:42px; border-radius:12px; background:#232335; color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .menu small { display:block; color:var(--muted); font-weight:400; font-size:13px; margin-top:2px; }
+  .menu .grow { flex:1; }
+  .menu .chev { width:18px; height:18px; color:var(--muted); }
+  button { transition: transform .08s; } button:active { transform: scale(.98); }
+  .card { border:1px solid #20202e; }
+  body { background: radial-gradient(900px 320px at 50% -120px, #1b2808 0, transparent 70%), var(--bg); background-attachment: fixed; }
+  #qrOverlay { position:fixed; inset:0; z-index:20; background:#fff; color:#111; display:flex; flex-direction:column;
+               align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #qrOverlay h2 { font-size:28px; margin:0 0 4px; } #qrOverlay p { margin:12px 0 0; font-size:17px; color:#444; }
+  #qrSvg svg { width:min(82vw, 62vh); height:min(82vw, 62vh); display:block; }
+  #qrOverlay button { width:auto; padding:14px 36px; margin-top:22px; background:#111; color:#fff; }
   #msg { margin:10px 0; font-size:14px; min-height:20px; } .err { color:var(--bad); } .ok { color:var(--accent); }
   .hidden { display:none !important; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-renew" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1 2 2v1"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
 <div class="wrap">
 
   <div id="loginView" class="card">
@@ -77,8 +108,9 @@
     <div id="alertsView" class="hidden"><div id="alerts"></div></div>
 
     <div id="moreView" class="hidden">
-      <button class="ghost" id="goMembers" type="button" style="margin-top:0; text-align:left">Active members</button>
-      <button class="ghost" id="goMoney" type="button" style="text-align:left">Money</button>
+      <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member<small>New joiners, old members and renewals</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members<small>Details, plan and PIN of each member</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </div>
 
     <div id="membersView" class="hidden">
@@ -97,9 +129,9 @@
       <div id="money"></div>
     </div>
 
-    <div id="checkinView" class="hidden">
-      <button id="addToggle" class="ghost" type="button" style="margin:0 0 8px">+ Add or renew member</button>
-      <form id="addForm" class="card hidden" novalidate>
+    <div id="addView" class="hidden">
+      <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
+      <form id="addForm" class="card" novalidate>
         <label for="newType">Member type</label>
         <select id="newType"><option value="new">New joiner (paying now)</option><option value="renew">Renewal (paying now)</option><option value="existing">Old member not yet in app (no payment)</option></select>
         <div id="nameBox">
@@ -137,6 +169,10 @@
         </label>
         <button id="newSave" type="submit">Add member</button>
       </form>
+    </div>
+
+    <div id="checkinView" class="hidden">
+      <button id="showQr" class="ghost" type="button" style="margin:0 0 12px; display:flex; align-items:center; justify-content:center; gap:8px"><svg class="ic"><use href="#i-qr"/></svg> Show check-in QR</button>
       <label for="search">Search name or phone</label>
       <input id="search" type="search" placeholder="e.g. Priya or 98000" autocomplete="off">
       <label for="reason">Note (optional)</label>
@@ -148,12 +184,19 @@
   <div id="msg"></div>
 </div>
 
+<div id="qrOverlay" class="hidden">
+  <h2>Scan to check in</h2>
+  <div id="qrSvg"></div>
+  <p>Scan with your phone camera,<br>then enter your mobile number and PIN.</p>
+  <button id="qrClose" type="button">Close</button>
+</div>
+
 <nav id="nav" class="hidden">
-  <button id="tabRed" class="active" type="button">Red list</button>
-  <button id="tabCheckin" type="button">Check-in</button>
-  <button id="tabRenew" type="button">Renewals</button>
-  <button id="tabAlerts" type="button">Alerts</button>
-  <button id="tabMore" type="button">More</button>
+  <button id="tabRed" class="active" type="button"><svg class="ic"><use href="#i-alert"/></svg><span>Red list</span></button>
+  <button id="tabCheckin" type="button"><svg class="ic"><use href="#i-check"/></svg><span>Check-in</span></button>
+  <button id="tabRenew" type="button"><svg class="ic"><use href="#i-renew"/></svg><span>Renewals</span></button>
+  <button id="tabAlerts" type="button"><svg class="ic"><use href="#i-bell"/></svg><span id="alertBadge" class="badge hidden"></span><span>Alerts</span></button>
+  <button id="tabMore" type="button"><svg class="ic"><use href="#i-grid"/></svg><span>More</span></button>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -199,6 +242,7 @@
     renew:   { view: "renewView",   tab: "tabRenew",   title: "Renewals" },
     alerts:  { view: "alertsView",  tab: "tabAlerts",  title: "Alerts" },
     more:    { view: "moreView",    tab: "tabMore",    title: "More" },
+    add:     { view: "addView",     tab: "tabMore",    title: "Add or renew member" },
     members: { view: "membersView", tab: "tabMore",    title: "Active members" },
     member:  { view: "memberView",  tab: "tabMore",    title: "Member" },
     money:   { view: "moneyView",   tab: "tabMore",    title: "Money" }
@@ -216,8 +260,10 @@
     else if (name === "money") loadMoney();
     else if (name === "alerts") loadAlerts();
     else if (name === "members") loadMembers();
+    else if (name === "add") resetAddForm();
   }
   for (const [id, key] of Object.entries(NAV)) $(id).addEventListener("click", () => setTab(key));
+  $("goAdd").addEventListener("click", () => setTab("add"));
   $("goMembers").addEventListener("click", () => setTab("members"));
   $("goMoney").addEventListener("click", () => setTab("money"));
   for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", () => setTab(b.dataset.back));
@@ -566,12 +612,15 @@
   }
 
   // ---------- alerts ----------
+  function setBadge(n) {
+    $("alertBadge").textContent = n > 99 ? "99+" : String(n);
+    $("alertBadge").classList.toggle("hidden", !(n > 0));
+  }
   async function refreshAlertCount() {
     const { count, error } = await db.from("scan_alerts")
       .select("id", { count: "exact", head: true }).is("seen_at", null);
     if (error) return;
-    $("tabAlerts").textContent = count > 0 ? "Alerts (" + count + ")" : "Alerts";
-    $("tabAlerts").classList.toggle("hot", count > 0);
+    setBadge(count);
   }
 
   function alertText(a) {
@@ -596,8 +645,7 @@
     box.replaceChildren();
     if (error) { say("Could not load alerts: " + error.message, "err"); $("count").textContent = ""; return; }
     $("count").textContent = data.length === 0 ? "" : data.length + " to review";
-    $("tabAlerts").textContent = data.length > 0 ? "Alerts (" + data.length + ")" : "Alerts";
-    $("tabAlerts").classList.toggle("hot", data.length > 0);
+    setBadge(data.length);
     if (data.length === 0) {
       const c = el("div", "card"); c.append(el("p", "sub", "No alerts. QR scans that fail will show up here."));
       box.append(c); return;
@@ -772,10 +820,6 @@
     $("newAmount").value = PRICES[$("newPlan").value];
     showNewEnd();
   }
-  $("addToggle").addEventListener("click", () => {
-    if ($("addForm").classList.toggle("hidden")) return;
-    resetAddForm(); say("");
-  });
   $("newPlan").addEventListener("change", () => { $("newAmount").value = PRICES[$("newPlan").value]; showNewEnd(); });
   $("newStart").addEventListener("change", showNewEnd);
 
@@ -813,7 +857,7 @@
       $("newSave").disabled = false;
       if (re) return say("Could not renew: " + re.message, "err");
       resetAddForm();
-      $("addForm").classList.add("hidden");
+      setTab("checkin");
       $("search").value = "91" + phone;
       await runSearch();
       say("Renewed " + member.name + " until " + term.end + ".", "ok");
@@ -829,12 +873,25 @@
       { p_member_id: newId, p_pin: pinMode === "custom" ? customPin : null });
     $("newSave").disabled = false;
     resetAddForm();
-    $("addForm").classList.add("hidden");
+    setTab("checkin");
     $("search").value = "91" + phone;
     await runSearch();
     if (pinErr) say("Added " + name + ", but the PIN failed: " + pinErr.message + ". Set it from More > Active members.", "err");
     else say("Added " + name + ". PIN: " + newPin + " (tell the member). Tap Check in if they are training today.", "ok");
   });
+
+  // ---------- on-screen check-in QR ----------
+  // Same code as the printed poster: https://yarnzee.github.io/Gym-staff/scan.html
+  const QR_ROWS = ["111111100110001110110111001111111","100000100001100101001101001000001","101110100100001001001010101011101","101110100111110001010100001011101","101110100100100010010001001011101","100000101011110001001110101000001","111111101010101010101010101111111","000000000110001001011101100000000","100101101111011110111100010100000","111111010011101010001000111100011","011100100011000011011110111110101","100010001100101101011001101011001","110111101011100100010001111001001","010011001000110110000110101010011","101000111110011000001001111101010","110101011110100101010111101100010","000000111001000011011100101010010","100011011110001010000101100101010","101010101110010000101010110000111","000111011000101001101100001100000","001110111111101011100011000000010","011011001110010110111010111000011","111111110010100100101110110110001","010000010100110010100100001100001","100010100110011111010101111110010","000000001110101100011010100011011","111111100010001000001100101011110","100000101101110010010000100010001","101110100110010110000010111111011","101110101111111101011101001011110","101110100111100001000100100011001","100000100101111111100101111000000","111111101010010010100100101010010"];
+  function drawQr() {
+    const n = QR_ROWS.length;
+    let d = "";
+    QR_ROWS.forEach((row, y) => { for (let x = 0; x < n; x++) if (row[x] === "1") d += "M" + x + " " + y + "h1v1h-1z"; });
+    $("qrSvg").innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ' + (n + 6) + " " + (n + 6) +
+      '" shape-rendering="crispEdges"><rect x="-3" y="-3" width="' + (n + 6) + '" height="' + (n + 6) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+  $("showQr").addEventListener("click", () => { drawQr(); $("qrOverlay").classList.remove("hidden"); });
+  $("qrClose").addEventListener("click", () => $("qrOverlay").classList.add("hidden"));
 
   // ---------- check-in ----------
   let searchTimer = null;
@@ -934,7 +991,6 @@
     $("results").replaceChildren();
     $("search").value = "";
     $("addForm").reset();
-    $("addForm").classList.add("hidden");
     say("");
   });
 
