@@ -288,8 +288,8 @@
 
   // ---------- renewals ----------
   const PLANS = { Monthly: 1, Quarterly: 3, Yearly: 12 };
-  // PLACEHOLDER prices in rupees. Replace with the gym's real prices.
-  const PRICES = { Monthly: 1000, Quarterly: 2700, Yearly: 9000 };
+  // Plan prices in rupees (set by the owner).
+  const PRICES = { Monthly: 1500, Quarterly: 3000, Yearly: 15000 };
 
   // New term starts the day after the old one ends.
   function renewalDates(oldExpiry, months) {
