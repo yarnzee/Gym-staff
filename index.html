@@ -42,7 +42,8 @@
   .member button { width:auto; margin:0; padding:12px 18px; flex-shrink:0; }
   nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:#10101a; border-top:1px solid #2c2c3d;
         padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); gap:8px; }
-  nav button { margin:0; background:transparent; color:var(--muted); padding:12px 2px; font-size:14px; white-space:nowrap; }
+  nav button { margin:0; background:transparent; color:var(--muted); padding:12px 2px; font-size:13px; white-space:nowrap; }
+  nav button.hot { color:var(--bad); font-weight:700; }
   nav button.active { background:#2c2c3d; color:var(--accent); }
   #msg { margin:10px 0; font-size:14px; min-height:20px; } .err { color:var(--bad); } .ok { color:var(--accent); }
   .hidden { display:none !important; }
@@ -73,7 +74,28 @@
 
     <div id="renewView" class="hidden"><div id="renewals"></div></div>
 
-    <div id="moneyView" class="hidden"><div id="money"></div></div>
+    <div id="alertsView" class="hidden"><div id="alerts"></div></div>
+
+    <div id="moreView" class="hidden">
+      <button class="ghost" id="goMembers" type="button" style="margin-top:0; text-align:left">Active members</button>
+      <button class="ghost" id="goMoney" type="button" style="text-align:left">Money</button>
+    </div>
+
+    <div id="membersView" class="hidden">
+      <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
+      <input id="memberFilter" type="search" placeholder="Search name or phone" autocomplete="off">
+      <div id="membersList" style="margin-top:12px"></div>
+    </div>
+
+    <div id="memberView" class="hidden">
+      <button class="ghost" data-back="members" type="button" style="margin:0 0 12px">‹ Active members</button>
+      <div id="memberDetail"></div>
+    </div>
+
+    <div id="moneyView" class="hidden">
+      <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
+      <div id="money"></div>
+    </div>
 
     <div id="checkinView" class="hidden">
       <button id="addToggle" class="ghost" type="button" style="margin:0 0 8px">+ Add or renew member</button>
@@ -104,6 +126,11 @@
         <label for="newMethod">Paid by</label>
         <select id="newMethod"><option value="">Select Cash or UPI...</option><option value="cash">Cash</option><option value="upi">UPI</option></select>
         </div>
+        <div id="pinBox">
+          <label for="newPinMode">Member PIN (for QR check-in)</label>
+          <select id="newPinMode"><option value="random">Random 4-digit PIN</option><option value="custom">Custom PIN</option></select>
+          <input id="newPinCustom" class="hidden" type="tel" inputmode="numeric" maxlength="4" placeholder="Type 4 digits" autocomplete="off" style="margin-top:8px">
+        </div>
         <label id="consentBox" style="display:flex; gap:10px; align-items:flex-start">
           <input id="newConsent" type="checkbox" style="width:auto; margin:2px 0 0">
           <span>Member agrees to the gym saving their details and contacting them about visits and renewals.</span>
@@ -125,7 +152,8 @@
   <button id="tabRed" class="active" type="button">Red list</button>
   <button id="tabCheckin" type="button">Check-in</button>
   <button id="tabRenew" type="button">Renewals</button>
-  <button id="tabMoney" type="button">Money</button>
+  <button id="tabAlerts" type="button">Alerts</button>
+  <button id="tabMore" type="button">More</button>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -138,6 +166,7 @@
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const $ = id => document.getElementById(id);
   let currentUser = null;
+  let alertTimer = null;
 
   const OUTCOMES = [
     ["will_return",  "Will return",  3],
@@ -168,23 +197,30 @@
     red:     { view: "redView",     tab: "tabRed",     title: "Red list" },
     checkin: { view: "checkinView", tab: "tabCheckin", title: "Check-in" },
     renew:   { view: "renewView",   tab: "tabRenew",   title: "Renewals" },
-    money:   { view: "moneyView",   tab: "tabMoney",   title: "Money" }
+    alerts:  { view: "alertsView",  tab: "tabAlerts",  title: "Alerts" },
+    more:    { view: "moreView",    tab: "tabMore",    title: "More" },
+    members: { view: "membersView", tab: "tabMore",    title: "Active members" },
+    member:  { view: "memberView",  tab: "tabMore",    title: "Member" },
+    money:   { view: "moneyView",   tab: "tabMore",    title: "Money" }
   };
+  const NAV = { tabRed: "red", tabCheckin: "checkin", tabRenew: "renew", tabAlerts: "alerts", tabMore: "more" };
   function setTab(name) {
     currentTab = name;
-    for (const [key, t] of Object.entries(TABS)) {
-      $(t.view).classList.toggle("hidden", key !== name);
-      $(t.tab).classList.toggle("active", key === name);
-    }
+    for (const [key, t] of Object.entries(TABS)) $(t.view).classList.toggle("hidden", key !== name);
+    for (const id of Object.keys(NAV)) $(id).classList.toggle("active", id === TABS[name].tab);
     $("title").textContent = TABS[name].title;
     $("count").textContent = "";
     say("");
     if (name === "red") loadRedList();
     else if (name === "renew") loadRenewals();
     else if (name === "money") loadMoney();
-    else { say(""); }
+    else if (name === "alerts") loadAlerts();
+    else if (name === "members") loadMembers();
   }
-  for (const [key, t] of Object.entries(TABS)) $(t.tab).addEventListener("click", () => setTab(key));
+  for (const [id, key] of Object.entries(NAV)) $(id).addEventListener("click", () => setTab(key));
+  $("goMembers").addEventListener("click", () => setTab("members"));
+  $("goMoney").addEventListener("click", () => setTab("money"));
+  for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", () => setTab(b.dataset.back));
 
   async function showHome(user) {
     const { data: isStaff, error: se } = await db.rpc("is_staff");
@@ -199,6 +235,9 @@
     $("nav").classList.remove("hidden");
     say("");
     setTab("red");
+    refreshAlertCount();
+    clearInterval(alertTimer);
+    alertTimer = setInterval(() => { refreshAlertCount(); if (currentTab === "alerts") loadAlerts(true); }, 30000);
   }
 
   // ---------- red list ----------
@@ -396,6 +435,203 @@
     }
   }
 
+  // ---------- active members ----------
+  const fmtDate = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  let activeMembers = [];
+
+  async function loadMembers() {
+    $("membersList").replaceChildren();
+    $("count").textContent = "Loading...";
+    const { data, error } = await db.from("members")
+      .select("id,name,phone,status,pin_plain,memberships(plan_name,start_date,expiry_date,status)")
+      .eq("status", "active").order("name").limit(1000);
+    if (currentTab !== "members") return;
+    if (error) { say("Could not load members: " + error.message, "err"); $("count").textContent = ""; return; }
+    const today = dateInDays(0);
+    activeMembers = data.map(m => ({ m, ms: latestMembership(m.memberships) }))
+      .filter(x => x.ms && x.ms.expiry_date >= today);
+    renderMembers();
+  }
+
+  function renderMembers() {
+    const q = $("memberFilter").value.trim().toLowerCase();
+    const list = activeMembers.filter(x => !q || x.m.name.toLowerCase().includes(q) || x.m.phone.includes(q));
+    $("count").textContent = activeMembers.length + " active members" + (q ? " · " + list.length + " shown" : "");
+    const box = $("membersList");
+    box.replaceChildren();
+    if (list.length === 0) { box.append(el("p", "sub", q ? "No match." : "No active members yet.")); return; }
+    for (const x of list) {
+      const card = el("div", "card"); card.style.cursor = "pointer"; card.style.padding = "14px 16px";
+      const row = el("div", "row");
+      const left = el("div");
+      left.append(el("h2", "", x.m.name));
+      left.append(el("div", "meta", x.ms.plan_name + " · expires " + fmtDate(x.ms.expiry_date)));
+      row.append(left, el("div", "meta", "›"));
+      card.append(row);
+      card.addEventListener("click", () => showMember(x));
+      box.append(card);
+    }
+  }
+  $("memberFilter").addEventListener("input", renderMembers);
+
+  function line(label, value, cls) {
+    const d = el("div", "meta" + (cls ? " " + cls : ""));
+    d.append(el("span", "", label + ": "));
+    const v = el("span", "", value); v.style.color = "var(--text)"; d.append(v);
+    return d;
+  }
+
+  async function showMember(x) {
+    const m = x.m, ms = x.ms;
+    setTab("member");
+    const box = $("memberDetail");
+    box.replaceChildren();
+
+    const head = el("div", "card");
+    head.append(el("h1", "", m.name));
+    head.append(line("Phone", "+" + m.phone));
+    const actions = el("div", "actions");
+    const call = el("a", "call", "Call"); call.href = "tel:+" + m.phone;
+    const wa = el("a", "wa", "WhatsApp"); wa.href = "https://wa.me/" + m.phone; wa.target = "_blank"; wa.rel = "noopener";
+    actions.append(call, wa); head.append(actions);
+    box.append(head);
+
+    const plan = el("div", "card");
+    plan.append(el("h2", "", "Membership"));
+    const left = Math.round((new Date(ms.expiry_date + "T00:00:00") - new Date(dateInDays(0) + "T00:00:00")) / 86400000);
+    plan.append(line("Plan", ms.plan_name));
+    plan.append(line("Current term started", fmtDate(ms.start_date)));
+    plan.append(line("Expires", fmtDate(ms.expiry_date) + " (" + (left === 0 ? "today" : left + (left === 1 ? " day" : " days") + " left") + ")"));
+    const starts = (m.memberships || []).map(r => r.start_date).sort();
+    if (starts.length) plan.append(line("Member since", fmtDate(starts[0])));
+    box.append(plan);
+
+    // PIN
+    const pinCard = el("div", "card");
+    pinCard.append(el("h2", "", "QR check-in PIN"));
+    const pinLine = el("div", "days"); pinLine.style.textAlign = "left"; pinLine.style.color = "var(--accent)"; pinLine.style.marginTop = "8px";
+    const pinNote = el("div", "meta");
+    const showPin = () => {
+      pinLine.textContent = m.pin_plain || "Not set";
+      pinNote.textContent = m.pin_plain ? "" : "This member cannot use the QR poster until a PIN is set.";
+    };
+    showPin();
+    const setPin = async custom => {
+      const { data: pin, error } = await db.rpc("set_member_pin", { p_member_id: m.id, p_pin: custom });
+      if (error) { say("Could not set PIN: " + error.message, "err"); return; }
+      m.pin_plain = pin; showPin(); say("PIN saved for " + m.name + ".", "ok");
+    };
+    const rnd = el("button", "log", "New random PIN"); rnd.type = "button"; rnd.style.marginTop = "12px";
+    rnd.addEventListener("click", async () => {
+      if (m.pin_plain && !confirm("Replace " + m.name + "'s current PIN?")) return;
+      rnd.disabled = true; await setPin(null); rnd.disabled = false;
+    });
+    const cust = el("input"); cust.type = "tel"; cust.inputMode = "numeric"; cust.maxLength = 4;
+    cust.placeholder = "Type a custom 4-digit PIN"; cust.autocomplete = "off"; cust.style.marginTop = "12px";
+    const save = el("button", "log", "Save custom PIN"); save.type = "button"; save.style.marginTop = "8px";
+    save.addEventListener("click", async () => {
+      if (!/^\d{4}$/.test(cust.value)) { say("A PIN is exactly 4 digits.", "err"); return; }
+      if (m.pin_plain && !confirm("Replace " + m.name + "'s current PIN?")) return;
+      save.disabled = true; await setPin(cust.value); save.disabled = false; cust.value = "";
+    });
+    pinCard.append(pinLine, pinNote, rnd, cust, save);
+    box.append(pinCard);
+
+    // Last visit, history, payments load after the page shows
+    const extra = el("div", "card");
+    extra.append(el("h2", "", "Visits and payments"));
+    const visitLine = line("Last visit", "Loading..."); extra.append(visitLine);
+    box.append(extra);
+
+    const hist = el("div", "card");
+    hist.append(el("h2", "", "Membership history"));
+    for (const r of [...(m.memberships || [])].sort((a, b) => (a.start_date < b.start_date ? 1 : -1))) {
+      hist.append(el("div", "meta", r.plan_name + " · " + fmtDate(r.start_date) + " to " + fmtDate(r.expiry_date)));
+    }
+    box.append(hist);
+
+    const [vis, pay] = await Promise.all([
+      db.from("attendance").select("checked_in_at").eq("member_id", m.id).order("checked_in_at", { ascending: false }).limit(1),
+      db.from("renewal_payments").select("plan_name,amount_paise,method,paid_at").eq("member_id", m.id).order("paid_at", { ascending: false }).limit(5)
+    ]);
+    if (currentTab !== "member") return;
+    const last = vis.data && vis.data[0];
+    visitLine.lastChild.textContent = vis.error ? "Could not load" :
+      last ? new Date(last.checked_in_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "No visits yet";
+    if (pay.error) { extra.append(el("div", "meta warn", "Could not load payments")); return; }
+    extra.append(el("div", "meta", pay.data.length ? "Recent payments:" : "No payments recorded."));
+    for (const r of pay.data) {
+      extra.append(el("div", "meta", fmtDate(istDay(r.paid_at)) + " · " + r.plan_name + " · ₹" + (r.amount_paise / 100).toLocaleString("en-IN") + " · " + (r.method === "upi" ? "UPI" : "Cash")));
+    }
+  }
+
+  // ---------- alerts ----------
+  async function refreshAlertCount() {
+    const { count, error } = await db.from("scan_alerts")
+      .select("id", { count: "exact", head: true }).is("seen_at", null);
+    if (error) return;
+    $("tabAlerts").textContent = count > 0 ? "Alerts (" + count + ")" : "Alerts";
+    $("tabAlerts").classList.toggle("hot", count > 0);
+  }
+
+  function alertText(a) {
+    const who = a.members ? a.members.name : "Unknown number";
+    switch (a.kind) {
+      case "not_member": return ["Not a member", "Someone who is not a member tried to check in with this number."];
+      case "wrong_pin":  return [who, "Entered a wrong PIN."];
+      case "locked":     return [who, "Locked out for 15 minutes after 5 wrong PINs. Someone may be guessing."];
+      case "inactive":   return [who, "Account is not active but tried to check in."];
+      case "expired":    return [who, "Checked in with an expired membership. Ask them to renew."];
+      default:           return [who, a.kind];
+    }
+  }
+
+  async function loadAlerts(quiet) {
+    const box = $("alerts");
+    if (!quiet) { box.replaceChildren(); $("count").textContent = "Loading..."; }
+    const { data, error } = await db.from("scan_alerts")
+      .select("id,kind,phone,created_at,members(name)")
+      .is("seen_at", null).order("created_at", { ascending: false }).limit(50);
+    if (currentTab !== "alerts") return;
+    box.replaceChildren();
+    if (error) { say("Could not load alerts: " + error.message, "err"); $("count").textContent = ""; return; }
+    $("count").textContent = data.length === 0 ? "" : data.length + " to review";
+    $("tabAlerts").textContent = data.length > 0 ? "Alerts (" + data.length + ")" : "Alerts";
+    $("tabAlerts").classList.toggle("hot", data.length > 0);
+    if (data.length === 0) {
+      const c = el("div", "card"); c.append(el("p", "sub", "No alerts. QR scans that fail will show up here."));
+      box.append(c); return;
+    }
+    const all = el("button", "ghost", "Dismiss all"); all.type = "button"; all.style.marginTop = "0";
+    all.addEventListener("click", async () => {
+      all.disabled = true;
+      const { error: e } = await db.from("scan_alerts").update({ seen_at: new Date().toISOString() }).is("seen_at", null);
+      if (e) { all.disabled = false; say("Could not dismiss: " + e.message, "err"); return; }
+      loadAlerts();
+    });
+    box.append(all);
+    for (const a of data) {
+      const [title, detail] = alertText(a);
+      const card = el("div", "card"); card.style.marginTop = "12px";
+      const when = new Date(a.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+      card.append(el("h2", "", title));
+      card.append(el("div", "meta warn", detail));
+      card.append(el("div", "meta", "+" + a.phone + " · " + when));
+      const actions = el("div", "actions");
+      const call = el("a", "call", "Call"); call.href = "tel:+" + a.phone;
+      const done = el("button", "log", "Dismiss"); done.type = "button";
+      done.addEventListener("click", async () => {
+        done.disabled = true;
+        const { error: e } = await db.from("scan_alerts").update({ seen_at: new Date().toISOString() }).eq("id", a.id);
+        if (e) { done.disabled = false; say("Could not dismiss: " + e.message, "err"); return; }
+        card.remove(); refreshAlertCount();
+      });
+      actions.append(call, done);
+      card.append(actions);
+      box.append(card);
+    }
+  }
+
   // ---------- money ----------
   const istDay = d => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const rs = paise => "₹" + (paise / 100).toLocaleString("en-IN");
@@ -498,7 +734,13 @@
     const yesterday = d.toISOString().slice(0, 10);
     return renewalDates(found.expiry > yesterday ? found.expiry : yesterday, PLANS[$("newPlan").value]);
   }
+  function showPinMode() {
+    $("newPinCustom").classList.toggle("hidden", $("newPinMode").value !== "custom");
+  }
+  $("newPinMode").addEventListener("change", showPinMode);
   function showType() {
+    showPinMode();
+    $("pinBox").classList.toggle("hidden", isRenew());
     $("startBox").classList.toggle("hidden", isExisting() || isRenew());
     $("nameBox").classList.toggle("hidden", isRenew());
     $("consentBox").classList.toggle("hidden", isRenew());
@@ -557,6 +799,8 @@
       if ($("newAmount").value === "" || !(rupees >= 0)) return say("Enter the amount received.", "err");
       if (!$("newMethod").value) return say("Pick Cash or UPI.", "err");
     }
+    const pinMode = $("newPinMode").value, customPin = $("newPinCustom").value.trim();
+    if (!renewing && pinMode === "custom" && !/^\d{4}$/.test(customPin)) return say("A custom PIN is exactly 4 digits.", "err");
     if (!renewing && !$("newConsent").checked) return say("The member must agree before you save their details.", "err");
     $("newSave").disabled = true; say("Saving...");
     if (renewing) {
@@ -579,14 +823,17 @@
     const args = { p_name: name, p_phone: "91" + phone, p_consent: true,
       p_plan_name: $("newPlan").value, p_start: t.start, p_expiry: t.end };
     if (!existing) { args.p_amount_paise = Math.round(rupees * 100); args.p_method = $("newMethod").value; }
-    const { error } = await db.rpc(existing ? "add_existing_member" : "add_member", args);
+    const { data: newId, error } = await db.rpc(existing ? "add_existing_member" : "add_member", args);
+    if (error) { $("newSave").disabled = false; return say("Could not add: " + error.message, "err"); }
+    const { data: newPin, error: pinErr } = await db.rpc("set_member_pin",
+      { p_member_id: newId, p_pin: pinMode === "custom" ? customPin : null });
     $("newSave").disabled = false;
-    if (error) return say("Could not add: " + error.message, "err");
     resetAddForm();
     $("addForm").classList.add("hidden");
     $("search").value = "91" + phone;
     await runSearch();
-    say("Added " + name + ". Tap Check in if they are training today.", "ok");
+    if (pinErr) say("Added " + name + ", but the PIN failed: " + pinErr.message + ". Set it from More > Active members.", "err");
+    else say("Added " + name + ". PIN: " + newPin + " (tell the member). Tap Check in if they are training today.", "ok");
   });
 
   // ---------- check-in ----------
@@ -645,7 +892,17 @@
         say("Checked in " + m.name + ".", "ok");
       });
       row.append(info, btn);
-      card.append(row);
+      const pinBtn = el("button", "log", "Set / reset PIN"); pinBtn.type = "button"; pinBtn.style.marginTop = "12px";
+      pinBtn.addEventListener("click", async () => {
+        if (!confirm("Create a new PIN for " + m.name + "? Any old PIN will stop working.")) return;
+        pinBtn.disabled = true; say("Setting PIN...");
+        const { data: pin, error: pe } = await db.rpc("set_member_pin", { p_member_id: m.id });
+        pinBtn.disabled = false;
+        if (pe) { say("Could not set PIN: " + pe.message, "err"); return; }
+        pinBtn.replaceWith(el("div", "meta ok", "PIN: " + pin + " (tell the member, it is shown only once)"));
+        say("PIN set for " + m.name + ".", "ok");
+      });
+      card.append(row, pinBtn);
       box.append(card);
     }
   }
@@ -669,6 +926,7 @@
 
   $("logout").addEventListener("click", async () => {
     await db.auth.signOut();
+    clearInterval(alertTimer);
     currentUser = null;
     $("homeView").classList.add("hidden");
     $("nav").classList.add("hidden");
