@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gym Staff</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0b12">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root { --bg:#0b0b12; --card:#171722; --text:#f2f2f7; --muted:#9a9ab0; --accent:#c6f432; --bad:#ff5c7a; }
   * { box-sizing: border-box; }
@@ -128,6 +132,8 @@
 <script>
   const SUPABASE_URL = "https://qlkjrcedambjlytdkzdr.supabase.co";
   const SUPABASE_KEY = "sb_publishable_663W4Q2qgQSgiVq49VR2Uw_b4zbodcy";
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const $ = id => document.getElementById(id);
