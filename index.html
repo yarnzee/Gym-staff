@@ -533,19 +533,61 @@
     return d;
   }
 
+  async function refreshMember(id) {
+    const { data, error } = await db.from("members")
+      .select("id,name,phone,status,pin_set,memberships(plan_name,start_date,expiry_date,status)")
+      .eq("id", id).limit(1);
+    if (error || !data[0]) { say("Could not reload the member.", "err"); return; }
+    showMember({ m: data[0], ms: latestMembership(data[0].memberships) });
+  }
+
+  function eventText(e) {
+    const d = e.details || {};
+    if (e.action === "edited") {
+      const parts = [];
+      if (d.old_name !== d.new_name) parts.push("name " + d.old_name + " → " + d.new_name);
+      if (d.old_phone !== d.new_phone) parts.push("phone +" + d.old_phone + " → +" + d.new_phone);
+      return "Edited: " + parts.join(", ");
+    }
+    if (e.action === "pin_set") return "PIN set or changed";
+    return e.action;
+  }
+
   async function showMember(x) {
     const m = x.m, ms = x.ms;
-    setTab("member");
+    if (currentTab !== "member") setTab("member");
     const box = $("memberDetail");
     box.replaceChildren();
 
     const head = el("div", "card");
     head.append(el("h1", "", m.name));
     head.append(line("Phone", "+" + m.phone));
+    const editBtn = el("button", "log", "Edit name or phone"); editBtn.type = "button"; editBtn.style.marginTop = "12px";
+    const editForm = el("div", "form hidden");
+    editForm.append(el("label", "", "Name"));
+    const nameIn = el("input"); nameIn.type = "text"; nameIn.value = m.name; editForm.append(nameIn);
+    editForm.append(el("label", "", "Mobile number (10 digits)"));
+    const phoneIn = el("input"); phoneIn.type = "tel"; phoneIn.inputMode = "numeric"; phoneIn.value = m.phone.slice(-10); editForm.append(phoneIn);
+    const editSave = el("button", "", "Save changes"); editSave.type = "button"; editForm.append(editSave);
+    editBtn.addEventListener("click", () => editForm.classList.toggle("hidden"));
+    editSave.addEventListener("click", async () => {
+      const name = nameIn.value.trim();
+      const digits = phoneIn.value.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
+      if (!name) { say("Enter the name.", "err"); return; }
+      if (!/^[6-9]\d{9}$/.test(digits)) { say("Enter a valid 10-digit mobile number.", "err"); return; }
+      if (name === m.name && "91" + digits === m.phone) { say("Nothing changed.", "err"); return; }
+      editSave.disabled = true; say("Saving...");
+      const { error } = await db.rpc("update_member", { p_member_id: m.id, p_name: name, p_phone: digits });
+      editSave.disabled = false;
+      if (error) { say("Could not save: " + error.message, "err"); return; }
+      await refreshMember(m.id);
+      say("Details updated.", "ok");
+    });
     const actions = el("div", "actions");
     const call = el("a", "call", "Call"); call.href = "tel:+" + m.phone;
     const wa = el("a", "wa", "WhatsApp"); wa.href = "https://wa.me/" + m.phone; wa.target = "_blank"; wa.rel = "noopener";
     actions.append(call, wa); head.append(actions);
+    head.append(editBtn, editForm);
     box.append(head);
 
     const plan = el("div", "card");
@@ -612,14 +654,26 @@
     }
     box.append(hist);
 
-    const [vis, pay] = await Promise.all([
+    let actCard = null;
+    if (isOwner) { actCard = el("div", "card"); actCard.append(el("h2", "", "Activity log")); box.append(actCard); }
+
+    const [vis, pay, act] = await Promise.all([
       db.from("attendance").select("checked_in_at").eq("member_id", m.id).order("checked_in_at", { ascending: false }).limit(1),
-      db.from("renewal_payments").select("plan_name,amount_paise,method,paid_at").eq("member_id", m.id).order("paid_at", { ascending: false }).limit(5)
+      isOwner ? db.from("renewal_payments").select("plan_name,amount_paise,method,paid_at").eq("member_id", m.id).order("paid_at", { ascending: false }).limit(5) : Promise.resolve(null),
+      isOwner ? db.from("member_events").select("action,details,created_at").eq("member_id", m.id).order("created_at", { ascending: false }).limit(8) : Promise.resolve(null)
     ]);
     if (currentTab !== "member") return;
     const last = vis.data && vis.data[0];
     visitLine.lastChild.textContent = vis.error ? "Could not load" :
       last ? new Date(last.checked_in_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "No visits yet";
+    if (act) {
+      if (act.error) actCard.append(el("div", "meta warn", "Could not load the log. Run step 2 SQL first."));
+      else if (!act.data.length) actCard.append(el("div", "meta", "Nothing logged yet."));
+      else for (const e of act.data) {
+        actCard.append(el("div", "meta", new Date(e.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + " · " + eventText(e)));
+      }
+    }
+    if (!pay) return;
     if (pay.error) { extra.append(el("div", "meta warn", "Could not load payments")); return; }
     extra.append(el("div", "meta", pay.data.length ? "Recent payments:" : "No payments recorded."));
     for (const r of pay.data) {
