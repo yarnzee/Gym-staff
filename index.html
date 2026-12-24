@@ -643,6 +643,8 @@
       return "Edited: " + parts.join(", ");
     }
     if (e.action === "pin_set") return "PIN set or changed";
+    if (e.action === "payment_corrected") return "Payment corrected: ₹" + (d.old_amount_paise / 100) + " " + d.old_method + " → ₹" + (d.new_amount_paise / 100) + " " + d.new_method + ". Reason: " + (d.reason || "-");
+    if (e.action === "payment_voided") return "Payment of ₹" + (d.amount_paise / 100) + " undone (" + d.plan + "). Reason: " + (d.reason || "-");
     if (e.action === "frozen") return "Membership frozen";
     if (e.action === "unfrozen") return "Membership unfrozen after " + d.days_frozen + " day(s). New expiry " + fmtDate(d.new_expiry);
     if (e.action === "cancelled") return "Membership cancelled. Reason: " + (d.reason || "-");
@@ -793,7 +795,7 @@
 
     const [vis, pay, act] = await Promise.all([
       db.from("attendance").select("checked_in_at").eq("member_id", m.id).order("checked_in_at", { ascending: false }).limit(1),
-      isOwner ? db.from("renewal_payments").select("plan_name,amount_paise,method,paid_at").eq("member_id", m.id).order("paid_at", { ascending: false }).limit(5) : Promise.resolve(null),
+      isOwner ? db.from("renewal_payments").select("plan_name,amount_paise,method,paid_at").eq("member_id", m.id).is("voided_at", null).order("paid_at", { ascending: false }).limit(5) : Promise.resolve(null),
       isOwner ? db.from("member_events").select("action,details,created_at").eq("member_id", m.id).order("created_at", { ascending: false }).limit(8) : Promise.resolve(null)
     ]);
     if (currentTab !== "member") return;
@@ -906,21 +908,59 @@
     $("count").textContent = "Loading...";
     const today = istDay(Date.now());
     const { data, error } = await db.from("renewal_payments")
-      .select("plan_name,amount_paise,method,paid_at,members(name)")
+      .select("id,plan_name,amount_paise,method,paid_at,voided_at,void_reason,members(name)")
       .gte("paid_at", today.slice(0, 8) + "01T00:00:00+05:30")
       .order("paid_at", { ascending: false });
     if (currentTab !== "money") return;
     box.replaceChildren();
     $("count").textContent = "";
     if (error) { say("Could not load payments: " + error.message, "err"); return; }
-    const todays = data.filter(r => istDay(r.paid_at) === today);
-    box.append(totalsCard("Today", todays), totalsCard("This month", data));
-    if (todays.length === 0) { box.append(el("p", "sub", "No payments recorded today.")); return; }
-    for (const r of todays) {
+    const valid = data.filter(r => !r.voided_at);
+    const todays = valid.filter(r => istDay(r.paid_at) === today);
+    box.append(totalsCard("Today", todays), totalsCard("This month", valid));
+    if (data.length === 0) { box.append(el("p", "sub", "No payments this month.")); return; }
+    box.append(el("h2", "", "Payments this month"));
+    for (const r of data) {
       const card = el("div", "card");
-      const time = new Date(r.paid_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
-      card.append(el("h2", "", (r.members ? r.members.name : "Member") + " · " + rs(r.amount_paise)));
-      card.append(el("div", "meta", r.plan_name + " · " + (r.method === "upi" ? "UPI" : "Cash") + " · " + time));
+      const when = new Date(r.paid_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+      const title = el("h2", "", (r.members ? r.members.name : "Member") + " · " + rs(r.amount_paise));
+      if (r.voided_at) title.style.textDecoration = "line-through";
+      card.append(title);
+      card.append(el("div", "meta", r.plan_name + " · " + (r.method === "upi" ? "UPI" : "Cash") + " · " + when));
+      if (r.voided_at) {
+        card.append(el("div", "meta warn", "Undone: " + (r.void_reason || "")));
+      } else {
+        const row = el("div", "actions"); row.style.marginTop = "10px";
+        const cb = el("button", "log", "Correct"); cb.type = "button";
+        const ub = el("button", "log", "Undo payment"); ub.type = "button";
+        cb.addEventListener("click", async () => {
+          const amt = prompt("Correct amount in rupees:", String(r.amount_paise / 100));
+          if (amt === null) return;
+          const rupees = Number(amt.replace(/[₹,\s]/g, ""));
+          if (!isFinite(rupees) || rupees < 0 || amt.trim() === "") { say("Enter a valid amount.", "err"); return; }
+          const m = (prompt("Payment method: type cash or upi", r.method) || "").trim().toLowerCase();
+          if (!m) return;
+          if (m !== "cash" && m !== "upi") { say("Method must be cash or upi.", "err"); return; }
+          const reason = prompt("Reason for the correction (required):");
+          if (reason === null) return;
+          if (!reason.trim()) { say("A reason is required.", "err"); return; }
+          cb.disabled = ub.disabled = true; say("Saving...");
+          const { error: e } = await db.rpc("correct_payment", { p_payment_id: r.id, p_amount_paise: Math.round(rupees * 100), p_method: m, p_reason: reason.trim() });
+          if (e) { cb.disabled = ub.disabled = false; say("Could not correct: " + e.message, "err"); return; }
+          await loadMoney(); say("Payment corrected.", "ok");
+        });
+        ub.addEventListener("click", async () => {
+          const reason = prompt("Why is this payment being undone? (required)\nThis also cancels the membership term it paid for.");
+          if (reason === null) return;
+          if (!reason.trim()) { say("A reason is required.", "err"); return; }
+          if (!confirm("Undo " + rs(r.amount_paise) + " from " + (r.members ? r.members.name : "this member") + "? Their membership term from this payment will be cancelled.")) return;
+          cb.disabled = ub.disabled = true; say("Undoing...");
+          const { error: e } = await db.rpc("void_payment", { p_payment_id: r.id, p_reason: reason.trim() });
+          if (e) { cb.disabled = ub.disabled = false; say("Could not undo: " + e.message, "err"); return; }
+          await loadMoney(); say("Payment undone.", "ok");
+        });
+        row.append(cb, ub); card.append(row);
+      }
       box.append(card);
     }
   }
