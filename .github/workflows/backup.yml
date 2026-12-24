@@ -37,6 +37,13 @@ jobs:
           for v in SUPABASE_DB_URL BACKUP_PASSPHRASE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY B2_ENDPOINT B2_BUCKET; do
             if [ -z "${!v}" ]; then echo "Missing secret: $v"; exit 1; fi
           done
+          # Phones often add stray spaces or line breaks when pasting. Remove them.
+          export AWS_ACCESS_KEY_ID=$(printf '%s' "$AWS_ACCESS_KEY_ID" | tr -d ' \r\n\t')
+          export AWS_SECRET_ACCESS_KEY=$(printf '%s' "$AWS_SECRET_ACCESS_KEY" | tr -d ' \r\n\t')
+          B2_ENDPOINT=$(printf '%s' "$B2_ENDPOINT" | tr -d ' \r\n\t')
+          B2_BUCKET=$(printf '%s' "$B2_BUCKET" | tr -d ' \r\n\t')
+          REGION=$(echo "$B2_ENDPOINT" | sed -E 's#https://s3\.([^.]+)\..*#\1#')
+          echo "Check: endpoint=$B2_ENDPOINT region=$REGION bucket=$B2_BUCKET keyID-length=${#AWS_ACCESS_KEY_ID} appKey-length=${#AWS_SECRET_ACCESS_KEY}"
           STAMP=$(TZ=Asia/Kolkata date +%Y-%m-%d_%H%M)
           FILE="gym-backup-$STAMP.dump.enc"
           pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-privileges -Fc \
@@ -45,5 +52,5 @@ jobs:
           echo "Backup size: $SIZE bytes"
           if [ "$SIZE" -lt 2000 ]; then echo "Backup looks empty, stopping."; exit 1; fi
           aws s3 cp "$FILE" "s3://$B2_BUCKET/backups/$FILE" \
-            --endpoint-url "$B2_ENDPOINT" --region "$(echo "$B2_ENDPOINT" | sed -E 's#https://s3\.([^.]+)\..*#\1#')"
+            --endpoint-url "$B2_ENDPOINT" --region "$REGION"
           echo "Uploaded backups/$FILE"
