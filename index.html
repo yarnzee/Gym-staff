@@ -79,6 +79,7 @@
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1 2 2v1"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.3-2.3a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </svg>
 <div class="wrap">
@@ -111,7 +112,23 @@
       <p class="sub" id="roleNote" style="margin:0"></p>
       <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member<small>New joiners, old members and renewals</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members<small>Details, plan and PIN of each member</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      <button class="menu" id="goStaff" type="button"><span class="ico"><svg class="ic"><use href="#i-key"/></svg></span><span class="grow">Staff accounts<small>Add logins, reset passwords, roles</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+    </div>
+
+    <div id="staffView" class="hidden">
+      <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
+      <button class="ghost" id="staffToggle" type="button" style="margin:0 0 12px">+ Add staff login</button>
+      <form id="staffForm" class="card hidden" novalidate>
+        <label for="staffEmail">Email (their own Gmail is fine)</label>
+        <input id="staffEmail" type="email" autocomplete="off" autocapitalize="off">
+        <label for="staffPw">Temporary password (8+ characters)</label>
+        <input id="staffPw" type="text" autocomplete="off" autocapitalize="off">
+        <label for="staffRole">Role</label>
+        <select id="staffRole"><option value="front_desk">Front desk</option><option value="owner">Owner (sees everything)</option></select>
+        <button id="staffSave" type="submit">Create login</button>
+      </form>
+      <div id="staffList"></div>
     </div>
 
     <div id="membersView" class="hidden">
@@ -245,6 +262,7 @@
     alerts:  { view: "alertsView",  tab: "tabAlerts",  title: "Alerts" },
     more:    { view: "moreView",    tab: "tabMore",    title: "More" },
     add:     { view: "addView",     tab: "tabMore",    title: "Add or renew member" },
+    staff:   { view: "staffView",   tab: "tabMore",    title: "Staff accounts" },
     members: { view: "membersView", tab: "tabMore",    title: "Active members" },
     member:  { view: "memberView",  tab: "tabMore",    title: "Member" },
     money:   { view: "moneyView",   tab: "tabMore",    title: "Money" }
@@ -263,9 +281,11 @@
     else if (name === "alerts") loadAlerts();
     else if (name === "members") loadMembers();
     else if (name === "add") resetAddForm();
+    else if (name === "staff") { if (isOwner) loadStaff(); else { setTab("more"); say("Only the owner can manage staff.", "err"); } }
   }
   for (const [id, key] of Object.entries(NAV)) $(id).addEventListener("click", () => setTab(key));
   $("goAdd").addEventListener("click", () => setTab("add"));
+  $("goStaff").addEventListener("click", () => setTab("staff"));
   $("goMembers").addEventListener("click", () => setTab("members"));
   $("goMoney").addEventListener("click", () => setTab("money"));
   for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", () => setTab(b.dataset.back));
@@ -280,6 +300,7 @@
     const { data: role } = await db.rpc("my_role");
     isOwner = role === "owner";
     $("goMoney").classList.toggle("hidden", !isOwner);
+    $("goStaff").classList.toggle("hidden", !isOwner);
     $("roleNote").textContent = "Signed in as " + (isOwner ? "owner" : "front desk");
     currentUser = user;
     $("loginView").classList.add("hidden");
@@ -486,6 +507,78 @@
       $("renewals").append(card);
     }
   }
+
+  // ---------- staff accounts (owner) ----------
+  async function staffFn(body) {
+    const { data, error } = await db.functions.invoke("manage-staff", { body });
+    if (error) {
+      let msg = error.message;
+      try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) {}
+      if (/Failed to send|NetworkError|fetch/i.test(msg)) msg = "Could not reach the staff function. Is it deployed in Supabase?";
+      return { error: msg };
+    }
+    return { data };
+  }
+
+  async function loadStaff() {
+    const box = $("staffList");
+    box.replaceChildren();
+    $("count").textContent = "Loading...";
+    const { data, error } = await db.rpc("list_staff");
+    if (currentTab !== "staff") return;
+    $("count").textContent = "";
+    if (error) { say("Could not load staff: " + error.message + " (run step 3 SQL first)", "err"); return; }
+    $("count").textContent = data.length + (data.length === 1 ? " login" : " logins");
+    for (const u of data) {
+      const me = currentUser && u.user_id === currentUser.id;
+      const card = el("div", "card"); card.style.marginTop = "12px";
+      card.append(el("h2", "", u.email + (me ? " (you)" : "")));
+      card.append(el("div", "meta" + (u.active ? "" : " warn"), (u.role === "owner" ? "Owner" : "Front desk") + (u.active ? "" : " · deactivated")));
+      const row = el("div", "actions"); row.style.flexWrap = "wrap";
+      const mk = (label, fn) => { const b = el("button", "log", label); b.type = "button"; b.style.flex = "1 1 45%"; b.addEventListener("click", async () => { b.disabled = true; await fn(); b.disabled = false; }); return b; };
+      row.append(mk("Reset password", async () => {
+        const pw = prompt("New password for " + u.email + " (8+ characters):");
+        if (pw === null) return;
+        if (pw.length < 8) { say("The password must be at least 8 characters.", "err"); return; }
+        say("Saving...");
+        const r = await staffFn({ action: "reset_password", user_id: u.user_id, password: pw });
+        if (r.error) say(r.error, "err"); else say("Password changed. Tell " + u.email + " the new password.", "ok");
+      }));
+      if (!me) {
+        const newRole = u.role === "owner" ? "front_desk" : "owner";
+        row.append(mk(u.role === "owner" ? "Make front desk" : "Make owner", async () => {
+          if (!confirm("Change " + u.email + " to " + (newRole === "owner" ? "OWNER (sees money and PINs)" : "front desk") + "?")) return;
+          const { error: e } = await db.rpc("set_staff_role", { p_user_id: u.user_id, p_role: newRole });
+          if (e) say(e.message, "err"); else { await loadStaff(); say("Role changed.", "ok"); }
+        }));
+        row.append(mk(u.active ? "Deactivate" : "Reactivate", async () => {
+          if (u.active && !confirm(u.email + " will not be able to use the app any more. Continue?")) return;
+          const { error: e } = await db.rpc("set_staff_active", { p_user_id: u.user_id, p_active: !u.active });
+          if (e) say(e.message, "err"); else { await loadStaff(); say(u.active ? "Deactivated." : "Reactivated.", "ok"); }
+        }));
+      }
+      card.append(row);
+      box.append(card);
+    }
+  }
+
+  $("staffToggle").addEventListener("click", () => {
+    $("staffForm").classList.toggle("hidden");
+    say("");
+  });
+  $("staffForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("staffEmail").value.trim().toLowerCase(), password = $("staffPw").value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say("Enter a valid email address.", "err");
+    if (password.length < 8) return say("The password must be at least 8 characters.", "err");
+    $("staffSave").disabled = true; say("Creating login...");
+    const r = await staffFn({ action: "create", email, password, role: $("staffRole").value });
+    $("staffSave").disabled = false;
+    if (r.error) return say(r.error, "err");
+    $("staffForm").reset(); $("staffForm").classList.add("hidden");
+    await loadStaff();
+    say("Login created for " + email + ". Give them the email and password. If they forget it, use Reset password.", "ok");
+  });
 
   // ---------- active members ----------
   const fmtDate = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
