@@ -513,7 +513,7 @@
     const { data, error } = await db.functions.invoke("manage-staff", { body });
     if (error) {
       let msg = error.message;
-      try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) {}
+      try { const j = await error.context.json(); if (j && j.error) msg = j.error + (j.detail ? " (" + j.detail + ")" : ""); } catch (e) {}
       if (/Failed to send|NetworkError|fetch/i.test(msg)) msg = "Could not reach the staff function. Is it deployed in Supabase?";
       return { error: msg };
     }
@@ -588,13 +588,13 @@
     $("membersList").replaceChildren();
     $("count").textContent = "Loading...";
     const { data, error } = await db.from("members")
-      .select("id,name,phone,status,pin_set,memberships(plan_name,start_date,expiry_date,status)")
+      .select("id,name,phone,status,pin_set,memberships(plan_name,start_date,expiry_date,status,frozen_on)")
       .eq("status", "active").order("name").limit(1000);
     if (currentTab !== "members") return;
     if (error) { say("Could not load members: " + error.message, "err"); $("count").textContent = ""; return; }
     const today = dateInDays(0);
     activeMembers = data.map(m => ({ m, ms: latestMembership(m.memberships) }))
-      .filter(x => x.ms && x.ms.expiry_date >= today);
+      .filter(x => x.ms && (x.ms.status === "frozen" || x.ms.expiry_date >= today));
     renderMembers();
   }
 
@@ -610,7 +610,7 @@
       const row = el("div", "row");
       const left = el("div");
       left.append(el("h2", "", x.m.name));
-      left.append(el("div", "meta", x.ms.plan_name + " · expires " + fmtDate(x.ms.expiry_date)));
+      left.append(el("div", "meta", x.ms.plan_name + (x.ms.status === "frozen" ? " · FROZEN since " + fmtDate(x.ms.frozen_on || x.ms.start_date) : " · expires " + fmtDate(x.ms.expiry_date))));
       row.append(left, el("div", "meta", "›"));
       card.append(row);
       card.addEventListener("click", () => showMember(x));
@@ -628,7 +628,7 @@
 
   async function refreshMember(id) {
     const { data, error } = await db.from("members")
-      .select("id,name,phone,status,pin_set,memberships(plan_name,start_date,expiry_date,status)")
+      .select("id,name,phone,status,pin_set,memberships(plan_name,start_date,expiry_date,status,frozen_on)")
       .eq("id", id).limit(1);
     if (error || !data[0]) { say("Could not reload the member.", "err"); return; }
     showMember({ m: data[0], ms: latestMembership(data[0].memberships) });
@@ -643,11 +643,15 @@
       return "Edited: " + parts.join(", ");
     }
     if (e.action === "pin_set") return "PIN set or changed";
+    if (e.action === "frozen") return "Membership frozen";
+    if (e.action === "unfrozen") return "Membership unfrozen after " + d.days_frozen + " day(s). New expiry " + fmtDate(d.new_expiry);
+    if (e.action === "cancelled") return "Membership cancelled. Reason: " + (d.reason || "-");
     return e.action;
   }
 
   async function showMember(x) {
-    const m = x.m, ms = x.ms;
+    const m = x.m;
+    const ms = x.ms || (m.memberships || []).slice().sort((a, b) => (a.expiry_date < b.expiry_date ? 1 : -1))[0];
     if (currentTab !== "member") setTab("member");
     const box = $("memberDetail");
     box.replaceChildren();
@@ -685,10 +689,47 @@
 
     const plan = el("div", "card");
     plan.append(el("h2", "", "Membership"));
-    const left = Math.round((new Date(ms.expiry_date + "T00:00:00") - new Date(dateInDays(0) + "T00:00:00")) / 86400000);
-    plan.append(line("Plan", ms.plan_name));
-    plan.append(line("Current term started", fmtDate(ms.start_date)));
-    plan.append(line("Expires", fmtDate(ms.expiry_date) + " (" + (left === 0 ? "today" : left + (left === 1 ? " day" : " days") + " left") + ")"));
+    if (!ms) {
+      plan.append(el("div", "meta warn", "No membership on record."));
+    } else {
+      const frozen = ms.status === "frozen", live = ms.status === "active" || frozen;
+      const left = Math.round((new Date(ms.expiry_date + "T00:00:00") - new Date(dateInDays(0) + "T00:00:00")) / 86400000);
+      const stateText = frozen ? "FROZEN since " + fmtDate(ms.frozen_on || ms.start_date)
+        : ms.status === "cancelled" ? "Cancelled" : (!live || left < 0) ? "Expired" : "Active";
+      const st = line("Status", stateText);
+      if (frozen || ms.status === "cancelled" || left < 0) st.lastChild.style.color = "var(--warn, #d97706)";
+      plan.append(st);
+      plan.append(line("Plan", ms.plan_name));
+      plan.append(line("Current term started", fmtDate(ms.start_date)));
+      plan.append(line("Expires", fmtDate(ms.expiry_date) + (frozen ? " (extended by the frozen days when unfrozen)" : " (" + (left < 0 ? "ended" : left === 0 ? "today" : left + (left === 1 ? " day" : " days") + " left") + ")")));
+      if (isOwner && live) {
+        const row = el("div", "actions"); row.style.marginTop = "12px";
+        const fb = el("button", "log", frozen ? "Unfreeze" : "Freeze"); fb.type = "button";
+        const cb = el("button", "log", "Cancel membership"); cb.type = "button";
+        fb.addEventListener("click", async () => {
+          if (!confirm(frozen ? "Unfreeze " + m.name + "? The frozen days will be added to the expiry date."
+                              : "Freeze " + m.name + "'s membership? They cannot check in until you unfreeze it.")) return;
+          fb.disabled = cb.disabled = true; say(frozen ? "Unfreezing..." : "Freezing...");
+          const r = frozen ? await db.rpc("unfreeze_membership", { p_member_id: m.id })
+                           : await db.rpc("freeze_membership", { p_member_id: m.id });
+          if (r.error) { fb.disabled = cb.disabled = false; say("Could not do that: " + r.error.message, "err"); return; }
+          await refreshMember(m.id);
+          say(frozen ? "Unfrozen. New expiry " + fmtDate(r.data) + "." : "Membership frozen.", "ok");
+        });
+        cb.addEventListener("click", async () => {
+          const reason = prompt("Why is " + m.name + "'s membership being cancelled? (required)");
+          if (reason === null) return;
+          if (!reason.trim()) { say("A reason is required to cancel.", "err"); return; }
+          if (!confirm("Cancel " + m.name + "'s membership? To bring them back you will renew them.")) return;
+          fb.disabled = cb.disabled = true; say("Cancelling...");
+          const { error } = await db.rpc("cancel_membership", { p_member_id: m.id, p_reason: reason.trim() });
+          if (error) { fb.disabled = cb.disabled = false; say("Could not cancel: " + error.message, "err"); return; }
+          setTab("members");
+          say(m.name + "'s membership was cancelled.", "ok");
+        });
+        row.append(fb, cb); plan.append(row);
+      }
+    }
     const starts = (m.memberships || []).map(r => r.start_date).sort();
     if (starts.length) plan.append(line("Member since", fmtDate(starts[0])));
     box.append(plan);
@@ -794,6 +835,7 @@
       case "locked":     return ["Self check-in paused", "8 wrong PINs in 10 minutes. QR check-in is paused for a while. Someone may be guessing PINs."];
       case "inactive":   return [who, "Account is not active but tried to check in."];
       case "expired":    return [who, "Checked in with an expired membership. Ask them to renew."];
+      case "frozen":     return [who, "Tried to check in while their membership is frozen."];
       default:           return [who, a.kind];
     }
   }
@@ -930,11 +972,17 @@
     const m = data[0];
     if (!m) return warn("No member has this number. Check it, or add them as a new joiner.");
     if (m.status !== "active") return warn(m.name + " is marked " + m.status + " and can't be renewed here.");
-    const ms = latestMembership(m.memberships);
-    if (!ms) return warn(m.name + " has no earlier membership on record.");
-    found = { id: m.id, name: m.name, expiry: ms.expiry_date };
-    const expired = ms.expiry_date < dateInDays(0);
-    $("found").textContent = m.name + " · " + ms.plan_name + (expired ? " expired " : " expires ") + ms.expiry_date;
+    let ms = latestMembership(m.memberships);
+    if (ms && ms.status === "frozen") return warn(m.name + "'s membership is frozen. Ask the owner to unfreeze it first.");
+    let ended = false;
+    if (!ms) {
+      ms = (m.memberships || []).slice().sort((a, b) => (a.expiry_date < b.expiry_date ? 1 : -1))[0];
+      if (!ms) return warn(m.name + " has no earlier membership on record.");
+      ended = true;   // cancelled or expired: the new term starts today
+    }
+    found = { id: m.id, name: m.name, expiry: ended ? dateInDays(-1) : ms.expiry_date };
+    const expired = ended || ms.expiry_date < dateInDays(0);
+    $("found").textContent = m.name + " · " + ms.plan_name + (ms.status === "cancelled" ? " cancelled (was due " : expired ? " expired " : " expires ") + ms.expiry_date + (ms.status === "cancelled" ? ")" : "");
     if (PLANS[ms.plan_name]) { $("newPlan").value = ms.plan_name; $("newAmount").value = PRICES[ms.plan_name]; }
     showNewEnd();
   }
@@ -1095,8 +1143,11 @@
       info.append(el("div", "meta", "+" + m.phone));
       const ms = latestMembership(m.memberships);
       const today = dateInDays(0);
+      const isFrozen = ms && ms.status === "frozen";
       if (m.status !== "active") {
         info.append(el("div", "meta warn", "Member status: " + m.status));
+      } else if (isFrozen) {
+        info.append(el("div", "meta warn", "Membership frozen. Owner must unfreeze."));
       } else if (!ms) {
         info.append(el("div", "meta warn", "No active membership"));
       } else if (ms.expiry_date < today) {
@@ -1105,7 +1156,7 @@
         info.append(el("div", "meta", ms.plan_name + " · expires " + ms.expiry_date));
       }
       const btn = el("button", "", "Check in"); btn.type = "button";
-      if (m.status !== "active") btn.disabled = true;
+      if (m.status !== "active" || isFrozen) btn.disabled = true;
       btn.addEventListener("click", async () => {
         btn.disabled = true; say("Checking in " + m.name + "...");
         const { error: e } = await db.rpc("staff_check_in", {
