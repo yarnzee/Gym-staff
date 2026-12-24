@@ -77,6 +77,7 @@
   <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
   <symbol id="i-userplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
   <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1 2 2v1"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.3-2.3a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
@@ -113,6 +114,7 @@
       <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member<small>New joiners, old members and renewals</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members<small>Details, plan and PIN of each member</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goStaff" type="button"><span class="ico"><svg class="ic"><use href="#i-key"/></svg></span><span class="grow">Staff accounts<small>Add logins, reset passwords, roles</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      <button class="menu" id="goReports" type="button"><span class="ico"><svg class="ic"><use href="#i-chart"/></svg></span><span class="grow">Reports and downloads<small>Totals by period, CSV for Excel</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </div>
 
@@ -145,6 +147,34 @@
     <div id="moneyView" class="hidden">
       <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
       <div id="money"></div>
+    </div>
+
+    <div id="reportsView" class="hidden">
+      <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
+      <div class="card">
+        <label for="repPeriod">Period</label>
+        <select id="repPeriod">
+          <option value="today">Today</option>
+          <option value="week">This week (Mon to today)</option>
+          <option value="month" selected>This month</option>
+          <option value="last">Last month</option>
+          <option value="custom">Custom dates</option>
+        </select>
+        <div id="repCustom" class="hidden">
+          <label for="repFrom">From</label><input id="repFrom" type="date">
+          <label for="repTo">To</label><input id="repTo" type="date">
+          <button id="repGo" type="button">Show report</button>
+        </div>
+        <div class="meta" id="repRange" style="margin-top:10px"></div>
+      </div>
+      <div id="report"></div>
+      <div class="card">
+        <h2>Download (opens in Excel / Sheets)</h2>
+        <div class="meta">Payments and check-ins use the period above.</div>
+        <button id="dlPay" type="button">Payments CSV</button>
+        <button id="dlVisits" type="button" class="ghost">Check-ins CSV</button>
+        <button id="dlMembers" type="button" class="ghost">All members CSV</button>
+      </div>
     </div>
 
     <div id="addView" class="hidden">
@@ -265,7 +295,8 @@
     staff:   { view: "staffView",   tab: "tabMore",    title: "Staff accounts" },
     members: { view: "membersView", tab: "tabMore",    title: "Active members" },
     member:  { view: "memberView",  tab: "tabMore",    title: "Member" },
-    money:   { view: "moneyView",   tab: "tabMore",    title: "Money" }
+    money:   { view: "moneyView",   tab: "tabMore",    title: "Money" },
+    reports: { view: "reportsView", tab: "tabMore",    title: "Reports" }
   };
   const NAV = { tabRed: "red", tabCheckin: "checkin", tabRenew: "renew", tabAlerts: "alerts", tabMore: "more" };
   function setTab(name) {
@@ -278,6 +309,7 @@
     if (name === "red") loadRedList();
     else if (name === "renew") loadRenewals();
     else if (name === "money") { if (isOwner) loadMoney(); else { setTab("more"); say("Only the owner can see Money.", "err"); } }
+    else if (name === "reports") { if (isOwner) loadReport(); else { setTab("more"); say("Only the owner can see reports.", "err"); } }
     else if (name === "alerts") loadAlerts();
     else if (name === "members") loadMembers();
     else if (name === "add") resetAddForm();
@@ -288,6 +320,7 @@
   $("goStaff").addEventListener("click", () => setTab("staff"));
   $("goMembers").addEventListener("click", () => setTab("members"));
   $("goMoney").addEventListener("click", () => setTab("money"));
+  $("goReports").addEventListener("click", () => setTab("reports"));
   for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", () => setTab(b.dataset.back));
 
   async function showHome(user) {
@@ -300,6 +333,7 @@
     const { data: role } = await db.rpc("my_role");
     isOwner = role === "owner";
     $("goMoney").classList.toggle("hidden", !isOwner);
+    $("goReports").classList.toggle("hidden", !isOwner);
     $("goStaff").classList.toggle("hidden", !isOwner);
     $("roleNote").textContent = "Signed in as " + (isOwner ? "owner" : "front desk");
     currentUser = user;
@@ -816,6 +850,148 @@
       extra.append(el("div", "meta", fmtDate(istDay(r.paid_at)) + " · " + r.plan_name + " · ₹" + (r.amount_paise / 100).toLocaleString("en-IN") + " · " + (r.method === "upi" ? "UPI" : "Cash")));
     }
   }
+
+
+  // ---------- reports and CSV (owner only) ----------
+  function repRange() {
+    const t = $("repPeriod").value, today = istDay(Date.now());
+    const addDays = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    if (t === "today") return { from: today, to: today };
+    if (t === "week") { const dow = (new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7; return { from: addDays(today, -dow), to: today }; }
+    if (t === "month") return { from: today.slice(0, 8) + "01", to: today };
+    if (t === "last") {
+      const first = today.slice(0, 8) + "01"; const lastEnd = addDays(first, -1);
+      return { from: lastEnd.slice(0, 8) + "01", to: lastEnd };
+    }
+    return { from: $("repFrom").value, to: $("repTo").value };
+  }
+  function repBounds(r) {
+    const next = new Date(r.to + "T00:00:00Z"); next.setUTCDate(next.getUTCDate() + 1);
+    return { lo: r.from + "T00:00:00+05:30", hi: next.toISOString().slice(0, 10) + "T00:00:00+05:30" };
+  }
+  function repValid(r) {
+    if (!r.from || !r.to) { say("Pick both dates.", "err"); return false; }
+    if (r.from > r.to) { say("The 'From' date must be before 'To'.", "err"); return false; }
+    return true;
+  }
+  // Reads every row, 1000 at a time (the server limit per request).
+  async function fetchAll(make) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await make().range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) break;
+      if (out.length > 200000) throw new Error("Too many rows. Choose a shorter period.");
+    }
+    return out;
+  }
+  function csvCell(v) {
+    let t = v === null || v === undefined ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t) && !/^\+91 \d{10}$/.test(t) && !/^-?\d+(\.\d+)?$/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+  function downloadCsv(name, header, rows) {
+    const text = "\uFEFF" + [header, ...rows].map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  const phoneFmt = p => p ? "+91 " + String(p).slice(-10) : "";
+  const methodName = m => (m === "upi" ? "UPI" : "Cash");
+  const sourceName = r => (r.reason === "QR self check-in" ? "QR" : "Front desk");
+  const timeIST = d => new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  let repSeq = 0;
+
+  async function loadReport() {
+    const box = $("report");
+    $("repCustom").classList.toggle("hidden", $("repPeriod").value !== "custom");
+    if ($("repPeriod").value === "custom" && !$("repFrom").value) {
+      const t = istDay(Date.now()); $("repFrom").value = t.slice(0, 8) + "01"; $("repTo").value = t;
+    }
+    const r = repRange();
+    if (!repValid(r)) return;
+    $("repRange").textContent = fmtDate(r.from) + (r.from === r.to ? "" : " to " + fmtDate(r.to));
+    const seq = ++repSeq;
+    box.replaceChildren(el("p", "sub", "Loading..."));
+    const { lo, hi } = repBounds(r);
+    const soon = dateInDays(7), today = dateInDays(0);
+    try {
+      const [pays, visits, due] = await Promise.all([
+        fetchAll(() => db.from("renewal_payments").select("amount_paise,method,plan_name,paid_at").is("voided_at", null).gte("paid_at", lo).lt("paid_at", hi).order("paid_at")),
+        fetchAll(() => db.from("attendance").select("member_id,reason,checked_in_at").gte("checked_in_at", lo).lt("checked_in_at", hi).order("checked_in_at")),
+        db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").gte("expiry_date", today).lte("expiry_date", soon)
+      ]);
+      if (seq !== repSeq || currentTab !== "reports") return;
+      box.replaceChildren();
+      box.append(totalsCard("Money collected", pays));
+      const byPlan = {};
+      for (const p of pays) { const x = byPlan[p.plan_name] || (byPlan[p.plan_name] = { n: 0, t: 0 }); x.n++; x.t += p.amount_paise; }
+      const planCard = el("div", "card"); planCard.append(el("h2", "", "By plan"));
+      const names = Object.keys(byPlan);
+      if (!names.length) planCard.append(el("div", "meta", "No payments in this period."));
+      for (const n of names) planCard.append(el("div", "meta", n + ": " + rs(byPlan[n].t) + " · " + byPlan[n].n + (byPlan[n].n === 1 ? " payment" : " payments")));
+      box.append(planCard);
+      const qr = visits.filter(v => v.reason === "QR self check-in").length;
+      const vc = el("div", "card"); vc.append(el("h2", "", "Check-ins: " + visits.length));
+      vc.append(el("div", "meta", "By QR " + qr + " · At front desk " + (visits.length - qr)));
+      vc.append(el("div", "meta", new Set(visits.map(v => v.member_id)).size + " different members"));
+      box.append(vc);
+      const rc = el("div", "card"); rc.append(el("h2", "", "Renewals"));
+      rc.append(el("div", "meta", pays.length + " renewals or new joinings paid in this period"));
+      rc.append(el("div", "meta", due.error ? "Could not load due count" : due.count + " memberships end in the next 7 days"));
+      box.append(rc);
+    } catch (e) {
+      if (seq === repSeq) { box.replaceChildren(); say("Could not load the report: " + e.message, "err"); }
+    }
+  }
+  async function exportBusy(btn, label, fn) {
+    const old = btn.textContent; btn.disabled = true; btn.textContent = "Preparing...";
+    try { const n = await fn(); say(label + " downloaded (" + n + " rows).", "ok"); }
+    catch (e) { say("Could not download: " + e.message, "err"); }
+    btn.disabled = false; btn.textContent = old;
+  }
+  $("repPeriod").addEventListener("change", loadReport);
+  $("repGo").addEventListener("click", loadReport);
+  $("dlPay").addEventListener("click", () => {
+    const r = repRange(); if (!repValid(r)) return; const { lo, hi } = repBounds(r);
+    exportBusy($("dlPay"), "Payments", async () => {
+      const rows = await fetchAll(() => db.from("renewal_payments")
+        .select("paid_at,plan_name,amount_paise,method,voided_at,void_reason,members(name,phone)")
+        .gte("paid_at", lo).lt("paid_at", hi).order("paid_at"));
+      downloadCsv("payments " + r.from + " to " + r.to + ".csv",
+        ["Date and time", "Member", "Phone", "Plan", "Amount (INR)", "Method", "Status", "Undo reason"],
+        rows.map(x => [timeIST(x.paid_at), x.members ? x.members.name : "", phoneFmt(x.members && x.members.phone), x.plan_name,
+          (x.amount_paise / 100).toFixed(2), methodName(x.method), x.voided_at ? "Undone" : "Valid", x.void_reason || ""]));
+      return rows.length;
+    });
+  });
+  $("dlVisits").addEventListener("click", () => {
+    const r = repRange(); if (!repValid(r)) return; const { lo, hi } = repBounds(r);
+    exportBusy($("dlVisits"), "Check-ins", async () => {
+      const rows = await fetchAll(() => db.from("attendance")
+        .select("checked_in_at,source,reason,members(name,phone)")
+        .gte("checked_in_at", lo).lt("checked_in_at", hi).order("checked_in_at"));
+      downloadCsv("check-ins " + r.from + " to " + r.to + ".csv",
+        ["Date and time", "Member", "Phone", "How"],
+        rows.map(x => [timeIST(x.checked_in_at), x.members ? x.members.name : "", phoneFmt(x.members && x.members.phone), sourceName(x)]));
+      return rows.length;
+    });
+  });
+  $("dlMembers").addEventListener("click", () => {
+    exportBusy($("dlMembers"), "Members", async () => {
+      const rows = await fetchAll(() => db.from("members")
+        .select("name,phone,status,pin_set,memberships(plan_name,start_date,expiry_date,status)").order("name").order("id"));
+      downloadCsv("members " + dateInDays(0) + ".csv",
+        ["Name", "Phone", "Member status", "Plan", "Membership status", "Started", "Expires", "PIN set"],
+        rows.map(m => {
+          const ms = (m.memberships || []).slice().sort((a, b) => (a.expiry_date < b.expiry_date ? 1 : -1))[0] || {};
+          return [m.name, phoneFmt(m.phone), m.status, ms.plan_name || "", ms.status || "", ms.start_date || "", ms.expiry_date || "", m.pin_set ? "Yes" : "No"];
+        }));
+      return rows.length;
+    });
+  });
 
   // ---------- alerts ----------
   function setBadge(n) {
