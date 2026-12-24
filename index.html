@@ -58,13 +58,33 @@
   .menu .chev { width:18px; height:18px; color:var(--muted); }
   button { transition: transform .08s; } button:active { transform: scale(.98); }
   .card { border:1px solid #20202e; }
-  body { background: radial-gradient(900px 320px at 50% -120px, #1b2808 0, transparent 70%), var(--bg); background-attachment: fixed; }
   #qrOverlay { position:fixed; inset:0; z-index:20; background:#fff; color:#111; display:flex; flex-direction:column;
                align-items:center; justify-content:center; text-align:center; padding:20px; }
   #qrOverlay h2 { font-size:28px; margin:0 0 4px; } #qrOverlay p { margin:12px 0 0; font-size:17px; color:#444; }
   #qrSvg svg { width:min(82vw, 62vh); height:min(82vw, 62vh); display:block; }
   #qrOverlay button { width:auto; padding:14px 36px; margin-top:22px; background:#111; color:#fff; }
   #msg { margin:10px 0; font-size:14px; min-height:20px; } .err { color:var(--bad); } .ok { color:var(--accent); }
+  /* polish pass */
+  :root { color-scheme: dark; --warnc:#f5a623; --okc:#4be08a; }
+  html { -webkit-text-size-adjust:100%; }
+  .days, .big { font-variant-numeric: tabular-nums; }
+  ::selection { background:#c6f43255; }
+  input, select, textarea { caret-color: var(--accent); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset:0; border-color:var(--accent); }
+  .top button { min-height:40px; }
+  button.ghost[data-back] { width:auto; margin:0 0 10px !important; padding:8px 6px; border:0; color:var(--accent); font-size:15px; min-height:40px; }
+  .wa { background:#16342a; color:var(--okc); border:1px solid #1f4a39; }
+  button:disabled { background:#232335; color:var(--muted); opacity:1; }
+  button.ghost:disabled, .log:disabled { opacity:.55; }
+  nav button { font-size:12px; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#1f2a12; color:var(--accent); }
+  .chip.warn { background:#3a2a0c; color:var(--warnc); }
+  .chip.bad { background:#3a1520; color:var(--bad); }
+  .big { font-size:30px; font-weight:800; letter-spacing:-0.02em; margin:2px 0 6px; }
+  .lab { font-size:13px; color:var(--muted); margin:0; }
+  .days.amber { color:var(--warnc); }
+  @media (prefers-reduced-motion: reduce) { button { transition:none; } button:active { transform:none; } }
   .hidden { display:none !important; }
 </style>
 </head>
@@ -416,9 +436,9 @@
       const row = el("div", "row");
       const left = el("div");
       left.append(el("h2", "", r.name));
-      left.append(el("div", "meta", r.plan_name + " · expires " + r.expiry_date));
-      left.append(el("div", "meta", "Last visit " + new Date(r.last_visit).toLocaleDateString("en-IN")));
-      const right = el("div", "days", String(r.days_absent));
+      left.append(el("div", "meta", r.plan_name + " · expires " + fmtDate(r.expiry_date)));
+      left.append(el("div", "meta", "Last visit " + fmtDate(istDay(r.last_visit))));
+      const right = el("div", "days" + (r.days_absent < 14 ? " amber" : ""), String(r.days_absent));
       right.append(el("small", "", "days absent"));
       row.append(left, right);
 
@@ -615,6 +635,7 @@
   });
 
   // ---------- active members ----------
+  const phoneShow = p => { p = String(p || ""); return /^91\d{10}$/.test(p) ? "+91 " + p.slice(2, 7) + " " + p.slice(7) : "+" + p; };
   const fmtDate = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   let activeMembers = [];
 
@@ -694,7 +715,7 @@
 
     const head = el("div", "card");
     head.append(el("h1", "", m.name));
-    head.append(line("Phone", "+" + m.phone));
+    head.append(line("Phone", phoneShow(m.phone)));
     const editBtn = el("button", "log", "Edit name or phone"); editBtn.type = "button"; editBtn.style.marginTop = "12px";
     const editForm = el("div", "form hidden");
     editForm.append(el("label", "", "Name"));
@@ -732,8 +753,9 @@
       const left = Math.round((new Date(ms.expiry_date + "T00:00:00") - new Date(dateInDays(0) + "T00:00:00")) / 86400000);
       const stateText = frozen ? "FROZEN since " + fmtDate(ms.frozen_on || ms.start_date)
         : ms.status === "cancelled" ? "Cancelled" : (!live || left < 0) ? "Expired" : "Active";
-      const st = line("Status", stateText);
-      if (frozen || ms.status === "cancelled" || left < 0) st.lastChild.style.color = "var(--warn, #d97706)";
+      const st = line("Status", "");
+      const chip = el("span", "chip" + (frozen ? " warn" : (ms.status === "cancelled" || !live || left < 0) ? " bad" : ""), stateText);
+      st.lastChild.replaceWith(chip);
       plan.append(st);
       plan.append(line("Plan", ms.plan_name));
       plan.append(line("Current term started", fmtDate(ms.start_date)));
@@ -1046,8 +1068,8 @@
       const card = el("div", "card"); card.style.marginTop = "12px";
       const when = new Date(a.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
       card.append(el("h2", "", title));
-      card.append(el("div", "meta warn", detail));
-      card.append(el("div", "meta", (a.phone ? "+" + a.phone + " · " : "") + when));
+      card.append(el("div", "meta" + (a.kind === "locked" ? " warn" : ""), detail));
+      card.append(el("div", "meta", (a.phone ? phoneShow(a.phone) + " · " : "") + when));
       const actions = el("div", "actions");
       const done = el("button", "log", "Dismiss"); done.type = "button";
       done.addEventListener("click", async () => {
@@ -1070,7 +1092,8 @@
   function totalsCard(title, rows) {
     const sum = list => list.reduce((t, r) => t + r.amount_paise, 0);
     const card = el("div", "card");
-    card.append(el("h2", "", title + ": " + rs(sum(rows))));
+    card.append(el("div", "lab", title));
+    card.append(el("div", "big", rs(sum(rows))));
     for (const [method, label] of [["cash", "Cash"], ["upi", "UPI"]]) {
       const part = rows.filter(r => r.method === method);
       card.append(el("div", "meta", label + " " + rs(sum(part)) + " · " + part.length + (part.length === 1 ? " payment" : " payments")));
@@ -1153,11 +1176,11 @@
     if (isRenew()) {
       if (found) {
         const t = renewTerm();
-        $("found").textContent = $("found").textContent.split(" | ")[0] + " | New term " + t.start + " to " + t.end;
+        $("found").textContent = $("found").textContent.split(" | ")[0] + " | New term " + fmtDate(t.start) + " to " + fmtDate(t.end);
       }
       return;
     }
-    $("newEnd").textContent = $("newStart").value ? "Expires " + newTerm().end : "";
+    $("newEnd").textContent = $("newStart").value ? "Expires " + fmtDate(newTerm().end) : "";
   }
   const isExisting = () => $("newType").value === "existing";
   const isRenew = () => $("newType").value === "renew";
@@ -1356,7 +1379,7 @@
       const row = el("div", "member");
       const info = el("div");
       info.append(el("h2", "", m.name));
-      info.append(el("div", "meta", "+" + m.phone));
+      info.append(el("div", "meta", phoneShow(m.phone)));
       const ms = latestMembership(m.memberships);
       const today = dateInDays(0);
       const isFrozen = ms && ms.status === "frozen";
@@ -1367,9 +1390,9 @@
       } else if (!ms) {
         info.append(el("div", "meta warn", "No active membership"));
       } else if (ms.expiry_date < today) {
-        info.append(el("div", "meta warn", ms.plan_name + " expired " + ms.expiry_date));
+        info.append(el("div", "meta warn", ms.plan_name + " expired " + fmtDate(ms.expiry_date)));
       } else {
-        info.append(el("div", "meta", ms.plan_name + " · expires " + ms.expiry_date));
+        info.append(el("div", "meta", ms.plan_name + " · expires " + fmtDate(ms.expiry_date)));
       }
       const btn = el("button", "", "Check in"); btn.type = "button";
       if (m.status !== "active" || isFrozen) btn.disabled = true;
