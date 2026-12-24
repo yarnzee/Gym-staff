@@ -108,6 +108,7 @@
     <div id="alertsView" class="hidden"><div id="alerts"></div></div>
 
     <div id="moreView" class="hidden">
+      <p class="sub" id="roleNote" style="margin:0"></p>
       <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member<small>New joiners, old members and renewals</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members<small>Details, plan and PIN of each member</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
@@ -210,6 +211,7 @@
   const $ = id => document.getElementById(id);
   let currentUser = null;
   let alertTimer = null;
+  let isOwner = false;
 
   const OUTCOMES = [
     ["will_return",  "Will return",  3],
@@ -257,7 +259,7 @@
     say("");
     if (name === "red") loadRedList();
     else if (name === "renew") loadRenewals();
-    else if (name === "money") loadMoney();
+    else if (name === "money") { if (isOwner) loadMoney(); else { setTab("more"); say("Only the owner can see Money.", "err"); } }
     else if (name === "alerts") loadAlerts();
     else if (name === "members") loadMembers();
     else if (name === "add") resetAddForm();
@@ -275,6 +277,10 @@
       await db.auth.signOut();
       return;
     }
+    const { data: role } = await db.rpc("my_role");
+    isOwner = role === "owner";
+    $("goMoney").classList.toggle("hidden", !isOwner);
+    $("roleNote").textContent = "Signed in as " + (isOwner ? "owner" : "front desk");
     currentUser = user;
     $("loginView").classList.add("hidden");
     $("homeView").classList.remove("hidden");
@@ -489,7 +495,7 @@
     $("membersList").replaceChildren();
     $("count").textContent = "Loading...";
     const { data, error } = await db.from("members")
-      .select("id,name,phone,status,pin_plain,memberships(plan_name,start_date,expiry_date,status)")
+      .select("id,name,phone,status,pin_set,memberships(plan_name,start_date,expiry_date,status)")
       .eq("status", "active").order("name").limit(1000);
     if (currentTab !== "members") return;
     if (error) { say("Could not load members: " + error.message, "err"); $("count").textContent = ""; return; }
@@ -558,21 +564,28 @@
     const pinLine = el("div", "days"); pinLine.style.textAlign = "left"; pinLine.style.color = "var(--accent)"; pinLine.style.marginTop = "8px";
     const pinNote = el("div", "meta");
     const showPin = () => {
-      pinLine.textContent = m.pin_plain || "Not set";
-      pinNote.textContent = m.pin_plain ? "" : "This member cannot use the QR poster until a PIN is set.";
+      pinLine.textContent = !m.pin_set ? "Not set" : isOwner ? (m.pin_plain || "...") : "Set";
+      pinNote.textContent = !m.pin_set ? "This member cannot use the QR poster until a PIN is set."
+        : isOwner ? "" : "Only the owner can see PINs. You can set a new one.";
     };
     showPin();
+    if (isOwner && m.pin_set) {
+      db.from("member_pins").select("pin_plain").eq("member_id", m.id).limit(1).then(({ data }) => {
+        if (data && data[0] && currentTab === "member") { m.pin_plain = data[0].pin_plain; showPin(); }
+      });
+    }
     const setPin = async custom => {
       const { data: pin, error } = await db.rpc("set_member_pin", { p_member_id: m.id, p_pin: custom });
       if (error) {
         if (/already assigned/.test(error.message)) alert("This PIN is already assigned to another member. Please choose a different PIN.");
         say("Could not set PIN: " + error.message, "err"); return;
       }
-      m.pin_plain = pin; showPin(); say("PIN saved for " + m.name + ".", "ok");
+      m.pin_plain = pin; m.pin_set = true; showPin();
+      say(isOwner ? "PIN saved for " + m.name + "." : "New PIN for " + m.name + ": " + pin + " (tell the member, it is not shown again).", "ok");
     };
     const rnd = el("button", "log", "New random PIN"); rnd.type = "button"; rnd.style.marginTop = "12px";
     rnd.addEventListener("click", async () => {
-      if (m.pin_plain && !confirm("Replace " + m.name + "'s current PIN?")) return;
+      if (m.pin_set && !confirm("Replace " + m.name + "'s current PIN?")) return;
       rnd.disabled = true; await setPin(null); rnd.disabled = false;
     });
     const cust = el("input"); cust.type = "tel"; cust.inputMode = "numeric"; cust.maxLength = 4;
@@ -580,7 +593,7 @@
     const save = el("button", "log", "Save custom PIN"); save.type = "button"; save.style.marginTop = "8px";
     save.addEventListener("click", async () => {
       if (!/^\d{4}$/.test(cust.value)) { say("A PIN is exactly 4 digits.", "err"); return; }
-      if (m.pin_plain && !confirm("Replace " + m.name + "'s current PIN?")) return;
+      if (m.pin_set && !confirm("Replace " + m.name + "'s current PIN?")) return;
       save.disabled = true; await setPin(cust.value); save.disabled = false; cust.value = "";
     });
     pinCard.append(pinLine, pinNote, rnd, cust, save);
