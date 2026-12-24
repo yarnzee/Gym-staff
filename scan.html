@@ -69,6 +69,8 @@
       if (r.expired) show("Welcome, " + r.name, "Your membership has expired. Please renew at the front desk.", "err");
       else if (r.already) show("Already checked in", "Welcome back, " + r.name + ".", "ok");
       else show("You're in, " + r.name + "!", "Have a great workout.", "ok");
+    } else if (r.status === "frozen") {
+      show("Membership frozen", "Your membership is frozen. Please see the front desk.", "err");
     } else if (r.status === "paused") {
       show("Check-in paused", "Too many wrong PINs. Please see the front desk.", "err");
     } else if (r.status === "busy") {
