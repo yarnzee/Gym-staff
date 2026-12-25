@@ -9,7 +9,8 @@
 <script>try{var __t=localStorage.getItem("gymTheme");if(__t==="light"||__t==="dark")document.documentElement.dataset.theme=__t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" media="print" onload="this.media=\'all\'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap"></noscript>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -119,6 +120,8 @@
   .seg button + button { border-left:0; }
   .seg button:first-child { border-radius:4px 0 0 4px; } .seg button:last-child { border-radius:0 4px 4px 0; }
   .seg button[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  #splash { padding:28px 4px; }
+  #splash h1 { border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:12px; }
   .hidden { display:none !important; }
 </style>
 </head>
@@ -139,7 +142,12 @@
 </svg>
 <div class="wrap">
 
-  <div id="loginView" class="card">
+  <div id="splash" aria-live="polite">
+    <h1>Gym Staff</h1>
+    <p class="sub">Opening...</p>
+  </div>
+
+  <div id="loginView" class="card hidden">
     <h1>Gym Staff</h1>
     <p class="sub">Retention pilot</p>
     <form id="loginForm">
@@ -386,20 +394,27 @@
   $("goReports").addEventListener("click", () => setTab("reports"));
   for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", () => setTab(b.dataset.back));
 
+  function showLogin() {
+    $("splash").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+  }
+
   async function showHome(user) {
-    const { data: isStaff, error: se } = await db.rpc("is_staff");
+    // Both checks run together so the app opens as fast as possible.
+    const [{ data: isStaff, error: se }, { data: role }] = await Promise.all([db.rpc("is_staff"), db.rpc("my_role")]);
     if (se || isStaff !== true) {
+      showLogin();
       say("This account is not staff.", "err");
       await db.auth.signOut();
-      return;
+      return false;
     }
-    const { data: role } = await db.rpc("my_role");
     isOwner = role === "owner";
     $("goMoney").classList.toggle("hidden", !isOwner);
     $("goReports").classList.toggle("hidden", !isOwner);
     $("goStaff").classList.toggle("hidden", !isOwner);
     $("roleNote").textContent = "Signed in as " + (isOwner ? "owner" : "front desk");
     currentUser = user;
+    $("splash").classList.add("hidden");
     $("loginView").classList.add("hidden");
     $("homeView").classList.remove("hidden");
     $("nav").classList.remove("hidden");
@@ -408,6 +423,7 @@
     refreshAlertCount();
     clearInterval(alertTimer);
     alertTimer = setInterval(() => { refreshAlertCount(); if (currentTab === "alerts") loadAlerts(true); }, 30000);
+    return true;
   }
 
   // ---------- red list ----------
@@ -1496,8 +1512,8 @@
       const { data, error } = await db.auth.signInWithPassword({
         email: $("email").value.trim(), password: $("password").value });
       if (error) { say(error.message, "err"); return; }
-      showHome(data.user);
-    } catch (err) { say("Could not reach Supabase.", "err"); }
+      await showHome(data.user);
+    } catch (err) { say("Could not reach the server. Check your internet.", "err"); }
   });
 
   $("logout").addEventListener("click", async () => {
@@ -1506,14 +1522,23 @@
     currentUser = null;
     $("homeView").classList.add("hidden");
     $("nav").classList.add("hidden");
-    $("loginView").classList.remove("hidden");
+    showLogin();
     $("results").replaceChildren();
     $("search").value = "";
     $("addForm").reset();
     say("");
   });
 
-  db.auth.getSession().then(({ data }) => { if (data.session) showHome(data.session.user); });
+  // Decide between login and the app before showing either, so the login page never flashes.
+  (async () => {
+    try {
+      const { data } = await db.auth.getSession();
+      if (data.session) { await showHome(data.session.user); } else { showLogin(); }
+    } catch (err) {
+      showLogin();
+      say("Could not reach the server. Check your internet.", "err");
+    }
+  })();
 </script>
 </body>
 </html>
