@@ -106,6 +106,20 @@
   .menu .grow { flex:1; }
   .menu .chev { width:18px; height:18px; color:var(--line2); }
 
+  /* grouped settings-style menu */
+  .sect { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.09em; margin:22px 8px 8px; }
+  .group { background:var(--surface); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; }
+  .group .menu { margin:0; border-radius:0; box-shadow:none; background:transparent; min-height:68px; border-bottom:1px solid var(--line); }
+  .group .menu:last-child { border-bottom:0; }
+  .group .menu:active { background:var(--press); }
+  .pill { min-width:24px; height:24px; padding:0 8px; border-radius:12px; background:var(--bad); color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .badge.live { background:var(--okc); color:#fff; }
+  .livedot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--okc); margin-right:6px; box-shadow:0 0 0 0 var(--okc); animation:livepulse 1.8s infinite; }
+  @keyframes livepulse { 0% { box-shadow:0 0 0 0 rgba(23,121,74,.5); } 70% { box-shadow:0 0 0 9px rgba(23,121,74,0); } 100% { box-shadow:0 0 0 0 rgba(23,121,74,0); } }
+  @media (prefers-reduced-motion: reduce) { .livedot { animation:none; } }
+  .livehero .big { font-size:64px; color:var(--okc); margin:6px 0 4px; }
+  .liverow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .liverow .ago { color:var(--muted); font-size:14px; text-align:right; white-space:nowrap; }
   #qrOverlay { position:fixed; inset:0; z-index:20; background:#fff; color:#111; display:flex; flex-direction:column;
                align-items:center; justify-content:center; text-align:center; padding:20px; }
   #qrOverlay h2 { font-family:var(--head); font-size:30px; font-weight:800; margin:0 0 4px; } #qrOverlay p { margin:12px 0 0; font-size:17px; color:#444; }
@@ -140,9 +154,9 @@
     #loginView { position:static; inset:auto; max-width:440px; margin:9vh auto 0; border-radius:32px; overflow:hidden; box-shadow:0 20px 60px rgba(16,24,40,.22); }
     #loginView .brand { padding:36px 32px 32px; min-height:0; flex:none; }
     #loginView .sheet { border-radius:28px 28px 0 0; margin-top:-4px; box-shadow:none; }
-    #list, #renewals, #alerts, #membersList, #staffList, #memberDetail, #report, #money {
+    #list, #renewals, #alerts, #membersList, #liveList, #staffList, #memberDetail, #report, #money {
       display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start; }
-    #list > .card, #renewals > .card, #alerts > .card, #membersList > .card, #staffList > .card, #memberDetail > .card, #report > .card, #money > .card { margin:0 !important; }
+    #liveList > .card, #list > .card, #renewals > .card, #alerts > .card, #membersList > .card, #staffList > .card, #memberDetail > .card, #report > .card, #money > .card { margin:0 !important; }
     #alerts > button, #money > h2, #report > p, #list > .card:only-child, #renewals > .card:only-child { grid-column:1 / -1; }
     #addForm, #staffForm, #moreView, #checkinView, #reportsView > .card, #aboutView > .card { max-width:600px; }
     #checkinView #results { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start; max-width:none; }
@@ -158,7 +172,7 @@
     body.in-app nav button { flex:none; flex-direction:row; justify-content:flex-start; gap:14px; min-height:50px; padding:10px 16px; font-size:15px; border-radius:16px; }
     body.in-app nav button.active { background:var(--accent-bg); }
     body.in-app nav .badge { position:static; margin-left:auto; order:3; }
-    #list, #renewals, #alerts, #membersList, #staffList, #memberDetail, #report, #money, #checkinView #results { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    #list, #renewals, #alerts, #membersList, #liveList, #staffList, #memberDetail, #report, #money, #checkinView #results { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   }
   @media (min-width: 1400px) {
     .wrap { max-width:1180px; }
@@ -230,18 +244,43 @@
 
     <div id="redView"><div id="list"></div></div>
 
-    <div id="renewView" class="hidden"><div id="renewals"></div></div>
+    <div id="renewView" class="hidden">
+      <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
+      <div id="renewals"></div>
+    </div>
+
+    <div id="liveView" class="hidden">
+      <div class="card livehero">
+        <div class="lab"><span class="livedot"></span> In the gym now</div>
+        <div class="big" id="liveCount">0</div>
+        <div class="meta">Checked in during the last 2 hours. Updates by itself.</div>
+      </div>
+      <div id="liveList"></div>
+    </div>
 
     <div id="alertsView" class="hidden"><div id="alerts"></div></div>
 
     <div id="moreView" class="hidden">
-      <p class="sub" id="roleNote" style="margin:0"></p>
-      <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member<small>New joiners, old members and renewals</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-      <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members<small>Details, plan and PIN of each member</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-      <button class="menu" id="goStaff" type="button"><span class="ico"><svg class="ic"><use href="#i-key"/></svg></span><span class="grow">Staff accounts<small>Add logins, reset passwords, roles</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-      <button class="menu" id="goReports" type="button"><span class="ico"><svg class="ic"><use href="#i-chart"/></svg></span><span class="grow">Reports and downloads<small>Totals by period, CSV for Excel</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-      <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-      <button class="menu" id="goAbout" type="button"><span class="ico"><svg class="ic"><use href="#i-info"/></svg></span><span class="grow">About<small>Your account and appearance</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      <p class="sub" id="roleNote" style="margin:0 0 4px"></p>
+      <div class="sect">Members</div>
+      <div class="group">
+        <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member<small>New joiners, old members and renewals</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members<small>Details, plan and PIN of each member</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goRenew" type="button"><span class="ico"><svg class="ic"><use href="#i-renew"/></svg></span><span class="grow">Renewals<small>Memberships ending in the next 7 days</small></span><span class="pill hidden" id="renewCount"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="sect owneronly" id="sectMoney">Money and reports</div>
+      <div class="group owneronly" id="grpMoney">
+        <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goReports" type="button"><span class="ico"><svg class="ic"><use href="#i-chart"/></svg></span><span class="grow">Reports and downloads<small>Totals by period, CSV for Excel</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="sect" id="sectTeam">Team</div>
+      <div class="group" id="grpTeam">
+        <button class="menu" id="goStaff" type="button"><span class="ico"><svg class="ic"><use href="#i-key"/></svg></span><span class="grow">Staff accounts<small>Add logins, reset passwords, roles</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="sect">App</div>
+      <div class="group">
+        <button class="menu" id="goAbout" type="button"><span class="ico"><svg class="ic"><use href="#i-info"/></svg></span><span class="grow">About<small>Your account and appearance</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+      </div>
     </div>
 
     <div id="staffView" class="hidden">
@@ -400,7 +439,7 @@
 <nav id="nav" class="hidden">
   <button id="tabRed" class="active" type="button"><svg class="ic"><use href="#i-alert"/></svg><span>Red list</span></button>
   <button id="tabCheckin" type="button"><svg class="ic"><use href="#i-check"/></svg><span>Check-in</span></button>
-  <button id="tabRenew" type="button"><svg class="ic"><use href="#i-renew"/></svg><span>Renewals</span></button>
+  <button id="tabLive" type="button"><svg class="ic"><use href="#i-users"/></svg><span id="liveBadge" class="badge live hidden"></span><span>In gym</span></button>
   <button id="tabAlerts" type="button"><svg class="ic"><use href="#i-bell"/></svg><span id="alertBadge" class="badge hidden"></span><span>Alerts</span></button>
   <button id="tabMore" type="button"><svg class="ic"><use href="#i-grid"/></svg><span>More</span></button>
 </nav>
@@ -1695,7 +1734,8 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
   const TABS = {
     red:     { view: "redView",     tab: "tabRed",     title: "Red list" },
     checkin: { view: "checkinView", tab: "tabCheckin", title: "Check-in" },
-    renew:   { view: "renewView",   tab: "tabRenew",   title: "Renewals" },
+    live:    { view: "liveView",    tab: "tabLive",    title: "In the gym" },
+    renew:   { view: "renewView",   tab: "tabMore",    title: "Renewals" },
     alerts:  { view: "alertsView",  tab: "tabAlerts",  title: "Alerts" },
     more:    { view: "moreView",    tab: "tabMore",    title: "More" },
     add:     { view: "addView",     tab: "tabMore",    title: "Add or renew member" },
@@ -1706,7 +1746,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     reports: { view: "reportsView", tab: "tabMore",    title: "Reports" },
     about:   { view: "aboutView",   tab: "tabMore",    title: "About" }
   };
-  const NAV = { tabRed: "red", tabCheckin: "checkin", tabRenew: "renew", tabAlerts: "alerts", tabMore: "more" };
+  const NAV = { tabRed: "red", tabCheckin: "checkin", tabLive: "live", tabAlerts: "alerts", tabMore: "more" };
   function setTab(name) {
     currentTab = name;
     for (const [key, t] of Object.entries(TABS)) $(t.view).classList.toggle("hidden", key !== name);
@@ -1716,6 +1756,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     say("");
     if (name === "red") loadRedList();
     else if (name === "renew") loadRenewals();
+    else if (name === "live") loadLive();
     else if (name === "money") { if (isOwner) loadMoney(); else { setTab("more"); say("Only the owner can see Money.", "err"); } }
     else if (name === "reports") { if (isOwner) loadReport(); else { setTab("more"); say("Only the owner can see reports.", "err"); } }
     else if (name === "alerts") loadAlerts();
@@ -1725,6 +1766,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
   }
   for (const [id, key] of Object.entries(NAV)) $(id).addEventListener("click", () => setTab(key));
   $("goAdd").addEventListener("click", () => setTab("add"));
+  $("goRenew").addEventListener("click", () => setTab("renew"));
   $("goStaff").addEventListener("click", () => setTab("staff"));
   $("goMembers").addEventListener("click", () => setTab("members"));
   $("goMoney").addEventListener("click", () => setTab("money"));
@@ -1750,6 +1792,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     $("goMoney").classList.toggle("hidden", !isOwner);
     $("goReports").classList.toggle("hidden", !isOwner);
     $("goStaff").classList.toggle("hidden", !isOwner);
+    for (const id of ["sectMoney", "grpMoney", "sectTeam", "grpTeam"]) $(id).classList.toggle("hidden", !isOwner);
     $("roleNote").textContent = "Signed in as " + (isOwner ? "owner" : "front desk");
     $("aboutEmail").textContent = (user && user.email) || "";
     $("aboutRole").textContent = isOwner ? "Owner" : "Front desk";
@@ -1765,9 +1808,16 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     document.body.classList.add("in-app");
     say("");
     setTab("red");
-    refreshAlertCount();
+    refreshAlertCount(); refreshLiveCount(); refreshRenewCount();
     clearInterval(alertTimer);
-    alertTimer = setInterval(() => { refreshAlertCount(); if (currentTab === "alerts") loadAlerts(true); }, 30000);
+    alertTimer = setInterval(() => {
+      if (document.hidden) return;
+      refreshAlertCount(); refreshLiveCount(); refreshRenewCount();
+      if (currentTab === "alerts") loadAlerts(true);
+      if (currentTab === "live") loadLive(true);
+    }, 30000);
+    if (!window.__visBound) document.addEventListener("visibilitychange", () => { if (!document.hidden && currentUser) { refreshAlertCount(); refreshLiveCount(); refreshRenewCount(); if (currentTab === "live") loadLive(true); } });
+    window.__visBound = true;
     return true;
   }
 
@@ -2436,6 +2486,64 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
       return rows.length;
     });
   });
+
+  // ---------- in the gym now ----------
+  // There is no check-out, so "in the gym" means checked in during the last 2 hours.
+  const LIVE_HOURS = 2;
+  async function fetchLive() {
+    const since = new Date(Date.now() - LIVE_HOURS * 3600000).toISOString();
+    const { data, error } = await db.from("attendance").select("member_id,checked_in_at").gte("checked_in_at", since).order("checked_in_at", { ascending: false }).limit(500);
+    if (error) return { error };
+    const latest = new Map();
+    for (const r of data) if (!latest.has(r.member_id)) latest.set(r.member_id, r.checked_in_at);
+    return { latest };
+  }
+  function setLiveBadge(n) {
+    $("liveBadge").textContent = n > 99 ? "99+" : String(n);
+    $("liveBadge").classList.toggle("hidden", !(n > 0));
+  }
+  async function refreshLiveCount() {
+    const r = await fetchLive();
+    if (!r.error) setLiveBadge(r.latest.size);
+  }
+  async function refreshRenewCount() {
+    const { count, error } = await db.from("renewal_list").select("member_id", { count: "exact", head: true });
+    if (error) return;
+    $("renewCount").textContent = String(count || 0);
+    $("renewCount").classList.toggle("hidden", !(count > 0));
+  }
+  const agoText = iso => {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    return m < 1 ? "Just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + " h " + (m % 60) + " min ago";
+  };
+  async function loadLive(quiet) {
+    if (!quiet) { $("liveList").replaceChildren(); $("count").textContent = "Loading..."; }
+    const r = await fetchLive();
+    if (currentTab !== "live") return;
+    if (r.error) { say("Could not load who is in the gym: " + r.error.message, "err"); $("count").textContent = ""; return; }
+    const ids = [...r.latest.keys()];
+    let names = new Map();
+    if (ids.length) {
+      const { data: ms, error } = await db.from("members").select("id,name").in("id", ids);
+      if (error) { say("Could not load members: " + error.message, "err"); return; }
+      names = new Map(ms.map(m => [m.id, m.name]));
+    }
+    if (currentTab !== "live") return;
+    say(""); $("count").textContent = "";
+    $("liveCount").textContent = String(ids.length);
+    setLiveBadge(ids.length);
+    $("liveList").replaceChildren();
+    if (!ids.length) { const c = el("div", "card"); c.append(el("p", "sub", "Nobody has checked in during the last 2 hours.")); $("liveList").append(c); return; }
+    for (const id of ids) {
+      const iso = r.latest.get(id);
+      const c = el("div", "card"); const row = el("div", "liverow");
+      const l = el("div"); l.append(el("h2", "", names.get(id) || "Member"),
+        el("div", "meta", "Checked in at " + new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })));
+      row.append(l, el("div", "ago", agoText(iso))); c.append(row);
+      c.style.cursor = "pointer"; c.addEventListener("click", () => refreshMember(id));
+      $("liveList").append(c);
+    }
+  }
 
   // ---------- alerts ----------
   function setBadge(n) {
