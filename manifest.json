@@ -1,6 +1,6 @@
 {
-  "name": "Gym Staff",
-  "short_name": "Gym Staff",
+  "name": "MYG - Manage Your Gym",
+  "short_name": "MYG",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
