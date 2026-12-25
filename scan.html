@@ -34,14 +34,53 @@
   .tick path { fill:none; stroke:var(--okc); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; animation:draw .35s .35s cubic-bezier(.2,.8,.2,1) forwards; }
   @keyframes draw { to { stroke-dashoffset:0; } }
   @media (prefers-reduced-motion: reduce) { .tick circle, .tick path { animation:none; stroke-dashoffset:0; } }
-  .hidden { display:none; }
+  .hidden { display:none !important; }
+  :root { --okbg:#e3f5ec; --badbg:#fde8ea; --warnbg:#fff0d0; --warnc:#955300; }
+  :root[data-theme="dark"] { --okbg:#12301f; --badbg:#3a1b21; --warnbg:#35290f; --warnc:#f2b755; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) { --okbg:#12301f; --badbg:#3a1b21; --warnbg:#35290f; --warnc:#f2b755; } }
+  .result { text-align:center; }
+  .badge { width:112px; height:112px; margin:6px auto 14px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--okbg); animation:pop .45s cubic-bezier(.2,.9,.3,1.3); transition:width .5s, height .5s, margin .5s; }
+  .badge svg { width:64%; height:64%; }
+  .badge.bad { background:var(--badbg); }
+  .badge .ring, .badge .mark { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .badge .ring { stroke:var(--okc); stroke-width:3; stroke-dasharray:151; stroke-dashoffset:151; animation:draw .6s .1s cubic-bezier(.2,.8,.2,1) forwards; }
+  .badge .mark { stroke:var(--okc); stroke-width:4; stroke-dasharray:44; stroke-dashoffset:44; animation:draw .4s .55s cubic-bezier(.2,.8,.2,1) forwards; }
+  .badge.bad .ring, .badge.bad .mark { stroke:var(--bad); }
+  .badge.small { width:64px; height:64px; margin:0 auto 10px; }
+  @keyframes pop { 0% { transform:scale(.5); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+  .result h2 { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:0 0 4px; }
+  .result .sub2 { color:var(--muted); font-size:16px; margin:0; }
+  .exp-date { margin:16px 0 4px; font-size:20px; font-weight:800; color:var(--bad); }
+  #details { text-align:left; margin-top:20px; animation:rise .5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes rise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile { background:var(--field); border-radius:18px; padding:14px; box-shadow:inset 0 0 0 1px var(--line); }
+  .tile b { display:block; font-size:32px; line-height:1.1; font-weight:800; letter-spacing:-.03em; }
+  .tile span { color:var(--muted); font-size:13px; font-weight:600; }
+  .fee { margin-top:10px; background:var(--field); border-radius:18px; padding:14px; box-shadow:inset 0 0 0 1px var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .fee small { display:block; color:var(--muted); font-size:13px; font-weight:600; }
+  .fee strong { font-size:18px; }
+  .chip { padding:5px 12px; border-radius:999px; font-size:13px; font-weight:700; background:var(--okbg); color:var(--okc); white-space:nowrap; }
+  .chip.warn { background:var(--warnbg); color:var(--warnc); }
+  .hist { margin-top:16px; }
+  .hist h3 { font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:0 0 6px; }
+  .hist .r { display:flex; justify-content:space-between; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .hist .r:last-child { border-bottom:0; }
+  .hist .r span:first-child { color:var(--muted); }
+  .hist .r b { font-weight:700; }
+  button.link { background:transparent; color:var(--muted); min-height:44px; margin-top:12px; font-size:15px; font-weight:600; text-decoration:underline; }
+  .stagger > * { animation:rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  .stagger > *:nth-child(2) { animation-delay:.12s; } .stagger > *:nth-child(3) { animation-delay:.24s; } .stagger > *:nth-child(4) { animation-delay:.36s; }
+  @media (prefers-reduced-motion: reduce) { .badge, .badge .ring, .badge .mark, #details, .stagger > * { animation:none; stroke-dashoffset:0; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="card">
+  <div class="card" id="loadingCard"><h1>MYG check-in</h1><p class="sub">Checking you in...</p></div>
+
+  <div class="card hidden" id="pinCard">
     <h1>MYG check-in</h1>
-    <p class="sub">Enter your 4-digit PIN.</p>
+    <p class="sub">Enter your 4-digit PIN. You only need to do this once on this phone.</p>
     <form id="form" novalidate>
       <label for="pin">Your PIN</label>
       <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="font-size:32px; text-align:center; letter-spacing:10px">
@@ -49,6 +88,8 @@
     </form>
     <div id="msg" aria-live="polite"></div>
   </div>
+
+  <div class="card result hidden" id="resultCard" aria-live="polite"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -58,17 +99,99 @@
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
   const $ = id => document.getElementById(id);
 
+  const KEY = "mygDevice";
+  const token = new URLSearchParams(location.search).get("k") || "";
+  const getDev = () => { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } };
+  const setDev = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} };
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const fmtDate = iso => { const p = String(iso).slice(0, 10).split("-"); return +p[2] + " " + MON[+p[1] - 1] + " " + p[0]; };
+  const rupees = paise => "\u20B9" + (paise / 100).toLocaleString("en-IN");
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function el(tag, cls, text) { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function view(name) { ["loadingCard", "pinCard", "resultCard"].forEach(id => $(id).classList.toggle("hidden", id !== name)); }
+
   function show(big, small, cls) {
-    const m = $("msg");
-    m.replaceChildren();
-    if (cls === "ok") {
-      const w = document.createElement("div");
-      w.innerHTML = '<svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 14-16"/></svg>';
-      m.append(w.firstChild);
+    const m = $("msg"); m.replaceChildren();
+    const a = el("div", "big " + cls, big); m.append(a);
+    if (small) m.append(el("div", "note", small));
+  }
+
+  function badge(kind) {
+    const w = el("div", "badge" + (kind === "bad" ? " bad" : ""));
+    w.innerHTML = kind === "bad"
+      ? '<svg viewBox="0 0 52 52" aria-hidden="true"><circle class="ring" cx="26" cy="26" r="24"/><path class="mark" d="M26 14v15M26 37v.5"/></svg>'
+      : '<svg viewBox="0 0 52 52" aria-hidden="true"><circle class="ring" cx="26" cy="26" r="24"/><path class="mark" d="M15 27l8 8 14-16"/></svg>';
+    return w;
+  }
+
+  function notYou() {
+    const b = el("button", "link", "Not you? Use a different PIN"); b.type = "button";
+    b.addEventListener("click", async () => {
+      const d = getDev(); setDev("");
+      if (d) { try { await db.rpc("forget_device", { p_device: d }); } catch (e) {} }
+      $("resultCard").replaceChildren(); view("pinCard"); $("pin").focus();
+    });
+    return b;
+  }
+
+  async function showResult(r) {
+    const card = $("resultCard"); card.replaceChildren();
+    if (r.expired) {
+      card.append(badge("bad"), el("h2", "", "Membership expired"), el("p", "sub2", "Hi " + r.name + ","));
+      card.append(el("div", "exp-date", r.expiry ? "Expired on " + fmtDate(r.expiry) : "No active plan found"));
+      card.append(el("p", "sub2", "Please renew at the front desk."));
+      card.append(notYou()); view("resultCard"); return;
     }
-    const a = document.createElement("div"); a.className = "big " + cls; a.textContent = big;
-    m.append(a);
-    if (small) { const b = document.createElement("div"); b.className = "note"; b.textContent = small; m.append(b); }
+    card.append(badge("ok"), el("h2", "", r.already ? "Already checked in" : "Checked in"), el("p", "sub2", "Welcome, " + r.name + "!"));
+    view("resultCard");
+    await wait(reduced ? 0 : 1500);
+    card.querySelector(".badge").classList.add("small");
+    const d = el("div"); d.id = "details";
+    const tiles = el("div", "tiles stagger");
+    const t1 = el("div", "tile"); t1.append(el("b", "", String(r.streak_weeks || 0)), el("span", "", (r.streak_weeks === 1 ? "week" : "weeks") + " in a row"));
+    const t2 = el("div", "tile"); t2.append(el("b", "", String(r.visits_month || 0)), el("span", "", "visits this month"));
+    tiles.append(t1, t2); d.append(tiles);
+    const fee = el("div", "fee");
+    const l = el("div"); l.append(el("small", "", (r.plan || "Plan") + " \u00B7 next fee date"), el("strong", "", fmtDate(r.expiry)));
+    const left = r.days_left;
+    fee.append(l, el("span", "chip" + (left <= 7 ? " warn" : ""), left === 0 ? "Due today" : left === 1 ? "1 day left" : left + " days left"));
+    d.append(fee);
+    if (r.payments && r.payments.length) {
+      const h = el("div", "hist"); h.append(el("h3", "", "Payment history"));
+      for (const p of r.payments) {
+        const row = el("div", "r"); row.append(el("span", "", fmtDate(p.date) + " \u00B7 " + p.plan), el("b", "", rupees(p.amount_paise)));
+        h.append(row);
+      }
+      d.append(h);
+    }
+    d.append(notYou());
+    card.append(d);
+  }
+
+  function problem(r) {
+    // messages for everything that is not a successful check-in
+    const map = {
+      frozen: ["Membership frozen", "Your membership is frozen. Please see the front desk."],
+      paused: ["Check-in paused", "Too many wrong PINs. Please see the front desk."],
+      busy: ["Please wait a moment", "Too many tries. Ask the front desk to check you in."],
+      badlink: ["Please scan the poster again", "This link is out of date. Scan the QR code at the gym."],
+    };
+    const m = map[r.status] || ["PIN not recognised", "Check your PIN, or see the front desk."];
+    view("pinCard"); show(m[0], m[1], "err");
+  }
+
+  async function init() {
+    const dev = getDev();
+    if (!dev) { view("pinCard"); return; }
+    let res;
+    try { res = await db.rpc("self_check_in_device", { p_device: dev, p_token: token }); } catch (e) { res = { error: e }; }
+    if (res.error) { view("pinCard"); return show("No connection", "Please try again, or see the front desk.", "err"); }
+    const r = res.data || {};
+    if (r.status === "ok") return showResult(r);
+    if (r.status === "unknown_device") { setDev(""); view("pinCard"); return; }
+    problem(r);
   }
 
   $("form").addEventListener("submit", async e => {
@@ -76,28 +199,17 @@
     if (!/^\d{4}$/.test($("pin").value)) return show("Check your PIN", "Your PIN is 4 digits.", "err");
     $("go").disabled = true; show("Checking...", "", "note");
     let res;
-    try { res = await db.rpc("self_check_in", { p_pin: $("pin").value, p_token: new URLSearchParams(location.search).get("k") || "" }); }
+    try { res = await db.rpc("self_check_in", { p_pin: $("pin").value, p_token: token }); }
     catch (err) { res = { error: err }; }
     $("go").disabled = false;
     $("pin").value = "";
     if (res.error) return show("No connection", "Please try again, or see the front desk.", "err");
     const r = res.data || {};
-    if (r.status === "ok") {
-      if (r.expired) show("Welcome, " + r.name, "Your membership has expired. Please renew at the front desk.", "err");
-      else if (r.already) show("Already checked in", "Welcome back, " + r.name + ".", "ok");
-      else show("You're in, " + r.name + "!", "Have a great workout.", "ok");
-    } else if (r.status === "badlink") {
-      show("Please scan the poster again", "This link is out of date. Scan the QR code at the gym.", "err");
-    } else if (r.status === "frozen") {
-      show("Membership frozen", "Your membership is frozen. Please see the front desk.", "err");
-    } else if (r.status === "paused") {
-      show("Check-in paused", "Too many wrong PINs. Please see the front desk.", "err");
-    } else if (r.status === "busy") {
-      show("Please wait a moment", "Too many tries. Ask the front desk to check you in.", "err");
-    } else {
-      show("PIN not recognised", "Check your PIN, or see the front desk.", "err");
-    }
+    if (r.status === "ok") { if (r.device) setDev(r.device); return showResult(r); }
+    problem(r);
   });
+
+  init();
 </script>
 </body>
 </html>
