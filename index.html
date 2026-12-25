@@ -138,6 +138,7 @@
   <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1 2 2v1"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.3-2.3a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </svg>
 <div class="wrap">
@@ -178,15 +179,7 @@
       <button class="menu" id="goStaff" type="button"><span class="ico"><svg class="ic"><use href="#i-key"/></svg></span><span class="grow">Staff accounts<small>Add logins, reset passwords, roles</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goReports" type="button"><span class="ico"><svg class="ic"><use href="#i-chart"/></svg></span><span class="grow">Reports and downloads<small>Totals by period, CSV for Excel</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-      <div class="card" style="margin-top:16px">
-        <h2>Appearance</h2>
-        <div class="meta">Auto follows your phone's setting.</div>
-        <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
-          <button type="button" data-theme-pick="auto" aria-pressed="false">Auto</button>
-          <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
-          <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
-        </div>
-      </div>
+      <button class="menu" id="goAbout" type="button"><span class="ico"><svg class="ic"><use href="#i-info"/></svg></span><span class="grow">About<small>Your account and appearance</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
     </div>
 
     <div id="staffView" class="hidden">
@@ -245,6 +238,31 @@
         <button id="dlPay" type="button">Payments CSV</button>
         <button id="dlVisits" type="button" class="ghost">Check-ins CSV</button>
         <button id="dlMembers" type="button" class="ghost">All members CSV</button>
+      </div>
+    </div>
+
+    <div id="aboutView" class="hidden">
+      <button class="ghost" data-back="more" type="button">‹ More</button>
+      <div class="card">
+        <h2>Your account</h2>
+        <div class="meta">Signed in with</div>
+        <div id="aboutEmail" style="font-weight:600; word-break:break-all"></div>
+        <div class="meta" style="margin-top:12px">Role</div>
+        <div><span class="chip" id="aboutRole"></span></div>
+        <div class="meta" id="aboutAccess" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <h2>Appearance</h2>
+        <div class="meta">Auto follows your phone's setting.</div>
+        <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
+          <button type="button" data-theme-pick="auto" aria-pressed="false">Auto</button>
+          <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Gym Staff</h2>
+        <div class="meta">Member retention app. Tracks who is slipping away, who is due to renew, and who checked in.</div>
       </div>
     </div>
 
@@ -367,7 +385,8 @@
     members: { view: "membersView", tab: "tabMore",    title: "Active members" },
     member:  { view: "memberView",  tab: "tabMore",    title: "Member" },
     money:   { view: "moneyView",   tab: "tabMore",    title: "Money" },
-    reports: { view: "reportsView", tab: "tabMore",    title: "Reports" }
+    reports: { view: "reportsView", tab: "tabMore",    title: "Reports" },
+    about:   { view: "aboutView",   tab: "tabMore",    title: "About" }
   };
   const NAV = { tabRed: "red", tabCheckin: "checkin", tabRenew: "renew", tabAlerts: "alerts", tabMore: "more" };
   function setTab(name) {
@@ -392,6 +411,7 @@
   $("goMembers").addEventListener("click", () => setTab("members"));
   $("goMoney").addEventListener("click", () => setTab("money"));
   $("goReports").addEventListener("click", () => setTab("reports"));
+  $("goAbout").addEventListener("click", () => setTab("about"));
   for (const b of document.querySelectorAll("[data-back]")) b.addEventListener("click", () => setTab(b.dataset.back));
 
   function showLogin() {
@@ -413,6 +433,11 @@
     $("goReports").classList.toggle("hidden", !isOwner);
     $("goStaff").classList.toggle("hidden", !isOwner);
     $("roleNote").textContent = "Signed in as " + (isOwner ? "owner" : "front desk");
+    $("aboutEmail").textContent = (user && user.email) || "";
+    $("aboutRole").textContent = isOwner ? "Owner" : "Front desk";
+    $("aboutAccess").textContent = isOwner
+      ? "Full access: members, check-ins, money, reports, freezing and cancelling, payment corrections, PINs and staff accounts."
+      : "Can do: check members in, add and renew members, red list, renewals, alerts, and fix a member's name or phone. Money, reports, PINs and staff accounts are owner only.";
     currentUser = user;
     $("splash").classList.add("hidden");
     $("loginView").classList.add("hidden");
