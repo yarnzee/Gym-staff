@@ -76,7 +76,7 @@
     if (!/^\d{4}$/.test($("pin").value)) return show("Check your PIN", "Your PIN is 4 digits.", "err");
     $("go").disabled = true; show("Checking...", "", "note");
     let res;
-    try { res = await db.rpc("self_check_in", { p_pin: $("pin").value }); }
+    try { res = await db.rpc("self_check_in", { p_pin: $("pin").value, p_token: new URLSearchParams(location.search).get("k") || "" }); }
     catch (err) { res = { error: err }; }
     $("go").disabled = false;
     $("pin").value = "";
@@ -86,6 +86,8 @@
       if (r.expired) show("Welcome, " + r.name, "Your membership has expired. Please renew at the front desk.", "err");
       else if (r.already) show("Already checked in", "Welcome back, " + r.name + ".", "ok");
       else show("You're in, " + r.name + "!", "Have a great workout.", "ok");
+    } else if (r.status === "badlink") {
+      show("Please scan the poster again", "This link is out of date. Scan the QR code at the gym.", "err");
     } else if (r.status === "frozen") {
       show("Membership frozen", "Your membership is frozen. Please see the front desk.", "err");
     } else if (r.status === "paused") {
