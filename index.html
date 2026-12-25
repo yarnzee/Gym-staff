@@ -84,7 +84,12 @@
   .big { font-size:30px; font-weight:800; letter-spacing:-0.02em; margin:2px 0 6px; }
   .lab { font-size:13px; color:var(--muted); margin:0; }
   .days.amber { color:var(--warnc); }
-  @media (prefers-reduced-motion: reduce) { button { transition:none; } button:active { transform:none; } }
+  button.done { background:#16342a; color:var(--okc); animation:pop .28s cubic-bezier(.2,.8,.2,1); }
+  button.done:disabled { background:#16342a; color:var(--okc); opacity:1; }
+  @keyframes pop { 0% { transform:scale(.92); } 60% { transform:scale(1.04); } 100% { transform:scale(1); } }
+  main > div:not(.hidden), .wrap > div:not(.hidden) { animation:viewin .18s ease-out; }
+  @keyframes viewin { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { button { transition:none; } button:active { transform:none; } button.done, main > div, .wrap > div { animation:none; } }
   .hidden { display:none !important; }
 </style>
 </head>
@@ -1403,7 +1408,7 @@
           p_reason: $("reason").value.trim() || null
         });
         if (e) { btn.disabled = false; say(m.name + ": " + e.message, "err"); return; }
-        btn.textContent = "Done";
+        btn.textContent = "✓ Checked in"; btn.classList.add("done");
         say("Checked in " + m.name + ".", "ok");
       });
       row.append(info, btn);
