@@ -99,7 +99,7 @@
            background:var(--bad); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; }
 
   /* More menu: each row is its own rounded card with a tinted icon tile */
-  .menu { display:flex; align-items:center; gap:14px; width:100%; min-height:72px; margin:0 0 10px; padding:12px 14px; text-align:left;
+  .menu { display:flex; align-items:center; gap:14px; width:100%; min-height:64px; margin:0 0 10px; padding:12px 14px; text-align:left;
           background:var(--surface); color:var(--text); border:0; border-radius:20px; font-size:16px; font-weight:700; box-shadow:var(--shadow); }
   .menu:active { background:var(--press); transform:scale(.99); }
   .menu .ico { width:44px; height:44px; border-radius:14px; background:var(--accent-bg); color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -344,22 +344,22 @@
       <p class="sub" id="roleNote" style="margin:0 0 4px"></p>
       <div class="sect">Members</div>
       <div class="group">
-        <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member<small>New joiners, old members and renewals</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-        <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members<small>Details, plan and PIN of each member</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-        <button class="menu" id="goRenew" type="button"><span class="ico"><svg class="ic"><use href="#i-renew"/></svg></span><span class="grow">Renewals<small>Memberships ending in the next 7 days</small></span><span class="pill hidden" id="renewCount"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goAdd" type="button"><span class="ico"><svg class="ic"><use href="#i-userplus"/></svg></span><span class="grow">Add or renew member</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goMembers" type="button"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="grow">Active members</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goRenew" type="button"><span class="ico"><svg class="ic"><use href="#i-renew"/></svg></span><span class="grow">Renewals</span><span class="pill hidden" id="renewCount"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       </div>
       <div class="sect owneronly" id="sectMoney">Money and reports</div>
       <div class="group owneronly" id="grpMoney">
-        <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money<small>Cash and UPI collected</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
-        <button class="menu" id="goReports" type="button"><span class="ico"><svg class="ic"><use href="#i-chart"/></svg></span><span class="grow">Reports and downloads<small>Totals by period, CSV for Excel</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goMoney" type="button"><span class="ico"><svg class="ic"><use href="#i-rupee"/></svg></span><span class="grow">Money</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goReports" type="button"><span class="ico"><svg class="ic"><use href="#i-chart"/></svg></span><span class="grow">Reports and downloads</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       </div>
       <div class="sect" id="sectTeam">Team</div>
       <div class="group" id="grpTeam">
-        <button class="menu" id="goStaff" type="button"><span class="ico"><svg class="ic"><use href="#i-key"/></svg></span><span class="grow">Staff accounts<small>Add logins, reset passwords, roles</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goStaff" type="button"><span class="ico"><svg class="ic"><use href="#i-key"/></svg></span><span class="grow">Staff accounts</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       </div>
       <div class="sect">App</div>
       <div class="group">
-        <button class="menu" id="goAbout" type="button"><span class="ico"><svg class="ic"><use href="#i-info"/></svg></span><span class="grow">About<small>Your account and appearance</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <button class="menu" id="goAbout" type="button"><span class="ico"><svg class="ic"><use href="#i-info"/></svg></span><span class="grow">About</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       </div>
     </div>
 
