@@ -221,9 +221,15 @@
     body { padding:24px 24px 110px; }
     .wrap { max-width:780px; }
     #splash { max-width:420px; margin:10vh auto 0; }
-    #loginView { position:static; inset:auto; max-width:440px; margin:9vh auto 0; border-radius:32px; overflow:hidden; box-shadow:0 20px 60px rgba(16,24,40,.22); }
-    #loginView .brand { padding:36px 32px 32px; min-height:0; flex:none; }
-    #loginView .sheet { border-radius:28px 28px 0 0; margin-top:-4px; box-shadow:none; }
+    /* login: fills the screen; stacked on portrait tablets, side by side on landscape and desktop */
+    #loginView .brand { padding:clamp(48px, 8vh, 96px) clamp(36px, 8vw, 96px) clamp(40px, 6vh, 72px); }
+    #loginView h1 { font-size:clamp(64px, 11vw, 120px); }
+    #loginView .brand p { font-size:clamp(18px, 2.2vw, 24px); }
+    #loginView .logo { width:80px; height:80px; border-radius:24px; } #loginView .logo .ic { width:42px; height:42px; }
+    #loginView .sheet { display:flex; flex-direction:column; justify-content:center; padding:36px max(32px, calc((100% - 480px) / 2)) calc(48px + env(safe-area-inset-bottom, 0px)); border-radius:36px 36px 0 0; }
+    #loginView .sheet h2 { font-size:24px; margin-top:0; }
+    #loginView .sheet input { min-height:58px; font-size:17px; }
+    #loginView .sheet button { min-height:60px; }
     #list, #renewals, #alerts, #membersList, #liveList, #staffList, #memberDetail, #report {
       display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start; }
     #liveList > .card, #list > .card, #renewals > .card, #alerts > .card, #membersList > .card, #staffList > .card, #memberDetail > .card, #report > .card { margin:0 !important; }
@@ -232,6 +238,11 @@
     #checkinView #results { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start; max-width:none; }
     #checkinView #results > .card { margin:0; }
     nav { left:50%; right:auto; width:min(calc(100% - 20px), 600px); transform:translateX(-50%); }
+  }
+  @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+    #loginView { flex-direction:row; }
+    #loginView .brand { flex:1.1; justify-content:center; min-height:0; }
+    #loginView .sheet { flex:1; border-radius:36px 0 0 36px; margin:0; padding:48px clamp(40px, 6vw, 96px); box-shadow:-8px 0 30px rgba(0,0,0,.12); }
   }
   /* Landscape iPad and desktop: menu moves to a side rail */
   @media (min-width: 1024px) {
