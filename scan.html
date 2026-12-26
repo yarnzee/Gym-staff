@@ -56,6 +56,8 @@
   .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .tile { background:var(--field); border-radius:18px; padding:14px; box-shadow:inset 0 0 0 1px var(--line); }
   .tile b { display:block; font-size:32px; line-height:1.1; font-weight:800; letter-spacing:-.03em; }
+  .tiles .tile b { font-size:26px; white-space:nowrap; }
+  .stay { text-align:center; padding:18px; } .stay b { font-size:44px; color:var(--okc); margin-top:2px; }
   .tile span { color:var(--muted); font-size:13px; font-weight:600; }
   .fee { margin-top:10px; background:var(--field); border-radius:18px; padding:14px; box-shadow:inset 0 0 0 1px var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px; }
   .fee small { display:block; color:var(--muted); font-size:13px; font-weight:600; }
@@ -136,7 +138,31 @@
     return b;
   }
 
+  const fmtDur = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
+  const fmtTime = iso => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+
+  async function showCheckout(r) {
+    const card = $("resultCard"); card.replaceChildren();
+    card.append(badge("ok"), el("h2", "", "Checked out"), el("p", "sub2", "See you soon, " + r.name + "!"));
+    view("resultCard");
+    await wait(reduced ? 0 : 1500);
+    card.querySelector(".badge").classList.add("small");
+    const d = el("div"); d.id = "details";
+    const hero = el("div", "tile stay");
+    hero.append(el("span", "", "Time in the gym today"), el("b", "", fmtDur(r.minutes)));
+    d.append(hero);
+    const tiles = el("div", "tiles stagger"); tiles.style.marginTop = "10px";
+    const t1 = el("div", "tile"); t1.append(el("b", "", fmtTime(r.in_at)), el("span", "", "checked in"));
+    const t2 = el("div", "tile"); t2.append(el("b", "", fmtTime(r.out_at)), el("span", "", "checked out"));
+    tiles.append(t1, t2); d.append(tiles);
+    const mo = el("div", "fee"); const l = el("div");
+    l.append(el("small", "", "This month"), el("strong", "", r.visits_month + (r.visits_month === 1 ? " visit" : " visits") + " \u00B7 " + fmtDur(r.minutes_month || 0)));
+    mo.append(l); d.append(mo);
+    d.append(notYou()); card.append(d);
+  }
+
   async function showResult(r) {
+    if (r.action === "checkout") return showCheckout(r);
     const card = $("resultCard"); card.replaceChildren();
     if (r.expired) {
       card.append(badge("bad"), el("h2", "", "Membership expired"), el("p", "sub2", "Hi " + r.name + ","));
@@ -144,7 +170,7 @@
       card.append(el("p", "sub2", "Please renew at the front desk."));
       card.append(notYou()); view("resultCard"); return;
     }
-    card.append(badge("ok"), el("h2", "", r.already ? "Already checked in" : "Checked in"), el("p", "sub2", "Welcome, " + r.name + "!"));
+    card.append(badge("ok"), el("h2", "", r.already ? "Already checked in" : "Checked in"), el("p", "sub2", "Welcome, " + r.name + "! Scan again when you leave to check out."));
     view("resultCard");
     await wait(reduced ? 0 : 1500);
     card.querySelector(".badge").classList.add("small");

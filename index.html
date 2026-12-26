@@ -119,6 +119,8 @@
   @media (prefers-reduced-motion: reduce) { .livedot { animation:none; } }
   .livehero .big { font-size:64px; color:var(--okc); margin:6px 0 4px; }
   .liverow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .liveright { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  button.small { width:auto; min-height:36px; margin:0; padding:6px 14px; font-size:13px; border-radius:999px; }
   .liverow .ago { color:var(--muted); font-size:14px; text-align:right; white-space:nowrap; }
   #qrOverlay { position:fixed; inset:0; z-index:20; background:#fff; color:#111; display:flex; flex-direction:column;
                align-items:center; justify-content:center; text-align:center; padding:20px; }
@@ -253,7 +255,7 @@
       <div class="card livehero">
         <div class="lab"><span class="livedot"></span> In the gym now</div>
         <div class="big" id="liveCount">0</div>
-        <div class="meta">Checked in during the last 2 hours. Updates by itself.</div>
+        <div class="meta">Checked in and not checked out yet. Updates by itself.</div>
       </div>
       <div id="liveList"></div>
     </div>
@@ -2488,11 +2490,11 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
   });
 
   // ---------- in the gym now ----------
-  // There is no check-out, so "in the gym" means checked in during the last 2 hours.
-  const LIVE_HOURS = 2;
+  // In the gym = checked in during the last 4 hours and not checked out yet (QR scan again, or the Check out button).
+  const LIVE_HOURS = 4;
   async function fetchLive() {
     const since = new Date(Date.now() - LIVE_HOURS * 3600000).toISOString();
-    const { data, error } = await db.from("attendance").select("member_id,checked_in_at").gte("checked_in_at", since).order("checked_in_at", { ascending: false }).limit(500);
+    const { data, error } = await db.from("attendance").select("member_id,checked_in_at").is("checked_out_at", null).gte("checked_in_at", since).order("checked_in_at", { ascending: false }).limit(500);
     if (error) return { error };
     const latest = new Map();
     for (const r of data) if (!latest.has(r.member_id)) latest.set(r.member_id, r.checked_in_at);
@@ -2533,13 +2535,21 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     $("liveCount").textContent = String(ids.length);
     setLiveBadge(ids.length);
     $("liveList").replaceChildren();
-    if (!ids.length) { const c = el("div", "card"); c.append(el("p", "sub", "Nobody has checked in during the last 2 hours.")); $("liveList").append(c); return; }
+    if (!ids.length) { const c = el("div", "card"); c.append(el("p", "sub", "Nobody is in the gym right now.")); $("liveList").append(c); return; }
     for (const id of ids) {
       const iso = r.latest.get(id);
       const c = el("div", "card"); const row = el("div", "liverow");
       const l = el("div"); l.append(el("h2", "", names.get(id) || "Member"),
         el("div", "meta", "Checked in at " + new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })));
-      row.append(l, el("div", "ago", agoText(iso))); c.append(row);
+      const rt = el("div", "liveright"); rt.append(el("div", "ago", agoText(iso)));
+      const out = el("button", "ghost small", "Check out"); out.type = "button";
+      out.addEventListener("click", async e => {
+        e.stopPropagation(); out.disabled = true;
+        const { error } = await db.rpc("staff_check_out", { p_member_id: id });
+        if (error) { out.disabled = false; say("Could not check out: " + error.message, "err"); return; }
+        loadLive(true); refreshLiveCount();
+      });
+      rt.append(out); row.append(l, rt); c.append(row);
       c.style.cursor = "pointer"; c.addEventListener("click", () => refreshMember(id));
       $("liveList").append(c);
     }
