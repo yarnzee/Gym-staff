@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MYG - Manage Your Gym</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#f2f5fb">
+<meta name="theme-color" content="#F2F2F2">
 <script>try{var __t=localStorage.getItem("gymTheme");if(__t==="light"||__t==="dark")document.documentElement.dataset.theme=__t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,10 +17,10 @@
   /* Clean and friendly: soft white cards, one blue, rounded shapes, big thumb targets */
   :root {
     color-scheme: light;
-    --bg:#f2f5fb; --surface:#ffffff; --text:#101828; --muted:#566074; --line:#e3e8f1; --line2:#c4cddd;
-    --accent:#2150d8; --accent-bg:#e7eeff; --bad:#c9252f; --bad-bg:#fde8ea; --warnc:#955300; --warn-bg:#fff0d0; --okc:#17794a;
-    --ink:#2150d8; --paper:#ffffff; --press:#e9eef8; --press-ink:#173fb0; --dis-bg:#e6eaf2; --dis-fg:#7b869b; --field:#f7f9fd; --ph:#5a657a;
-    --chip-ok-b:#b9cdfa; --chip-warn-b:#efcf8b; --chip-bad-b:#f3b3b8; --sev-mid:#e8a21a; --shadow:0 1px 2px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.06);
+    --bg:#F2F2F2; --surface:#ffffff; --text:#2B2B2B; --muted:#5C5C5C; --line:#D4D4D4; --line2:#B3B3B3;
+    --accent:#2B2B2B; --accent-bg:#EBEBEB; --bad:#c9252f; --bad-bg:#fde8ea; --warnc:#955300; --warn-bg:#fff0d0; --okc:#17794a;
+    --ink:#2B2B2B; --paper:#ffffff; --press:#E6E6E6; --press-ink:#000000; --dis-bg:#E6E6E6; --dis-fg:#767676; --field:#F8F8F8; --ph:#666666;
+    --chip-ok-b:#B3B3B3; --chip-warn-b:#efcf8b; --chip-bad-b:#f3b3b8; --sev-mid:#e8a21a; --shadow:0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.07);
     --font:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --head:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
@@ -30,7 +30,7 @@
   html { -webkit-text-size-adjust:100%; }
   body { margin:0; font-family:var(--font); background:var(--bg); color:var(--text); padding:18px 16px 104px; font-size:16px; line-height:1.45; }
   .wrap { max-width:480px; margin:0 auto; }
-  ::selection { background:#2150d833; }
+  ::selection { background:#2B2B2B33; }
 
   /* type */
   h1 { font-family:var(--head); font-size:28px; line-height:1.1; font-weight:800; letter-spacing:-.02em; margin:0 0 2px; }
@@ -108,7 +108,7 @@
 
 
   /* letter avatars */
-  :root { --av0-bg:#e7eeff; --av0-fg:#2150d8; --av1-bg:#e3f5ec; --av1-fg:#17794a; --av2-bg:#fff0d0; --av2-fg:#955300; --av3-bg:#fde8ea; --av3-fg:#c9252f; --av4-bg:#efe7ff; --av4-fg:#6a3fc4; --av5-bg:#e0f4f7; --av5-fg:#0b6b7a; }
+  :root { --av0-bg:#E6E6E6; --av0-fg:#2B2B2B; --av1-bg:#e3f5ec; --av1-fg:#17794a; --av2-bg:#fff0d0; --av2-fg:#955300; --av3-bg:#fde8ea; --av3-fg:#c9252f; --av4-bg:#efe7ff; --av4-fg:#6a3fc4; --av5-bg:#e0f4f7; --av5-fg:#0b6b7a; }
   :root[data-theme="dark"] { --av0-bg:#3B3661; --av0-fg:#F0C38E; --av1-bg:#1F4A44; --av1-fg:#7FDDB0; --av2-bg:#5E3B52; --av2-fg:#F1AA9B; --av3-bg:#3A3560; --av3-fg:#BDB4FF; --av4-bg:#1F3F5A; --av4-fg:#8ACBF2; --av5-bg:#55402F; --av5-fg:#F5B97A; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) { --av0-bg:#3B3661; --av0-fg:#F0C38E; --av1-bg:#1F4A44; --av1-fg:#7FDDB0; --av2-bg:#5E3B52; --av2-fg:#F1AA9B; --av3-bg:#3A3560; --av3-fg:#BDB4FF; --av4-bg:#1F3F5A; --av4-fg:#8ACBF2; --av5-bg:#55402F; --av5-fg:#F5B97A; } }
   .avatar { position:relative; width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; letter-spacing:.02em; flex-shrink:0; }
