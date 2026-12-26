@@ -106,6 +106,74 @@
   .menu .grow { flex:1; }
   .menu .chev { width:18px; height:18px; color:var(--line2); }
 
+
+  /* letter avatars */
+  :root { --av0-bg:#e7eeff; --av0-fg:#2150d8; --av1-bg:#e3f5ec; --av1-fg:#17794a; --av2-bg:#fff0d0; --av2-fg:#955300; --av3-bg:#fde8ea; --av3-fg:#c9252f; --av4-bg:#efe7ff; --av4-fg:#6a3fc4; --av5-bg:#e0f4f7; --av5-fg:#0b6b7a; }
+  :root[data-theme="dark"] { --av0-bg:#1a2646; --av0-fg:#8aa9ff; --av1-bg:#12301f; --av1-fg:#5fd39a; --av2-bg:#35290f; --av2-fg:#f2b755; --av3-bg:#3a1b21; --av3-fg:#ff808a; --av4-bg:#2a2146; --av4-fg:#b79cff; --av5-bg:#0f2f35; --av5-fg:#5fcfe0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) { --av0-bg:#1a2646; --av0-fg:#8aa9ff; --av1-bg:#12301f; --av1-fg:#5fd39a; --av2-bg:#35290f; --av2-fg:#f2b755; --av3-bg:#3a1b21; --av3-fg:#ff808a; --av4-bg:#2a2146; --av4-fg:#b79cff; --av5-bg:#0f2f35; --av5-fg:#5fcfe0; } }
+  .avatar { position:relative; width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; letter-spacing:.02em; flex-shrink:0; }
+  .avatar.lg { width:64px; height:64px; font-size:22px; }
+  .av0 { background:var(--av0-bg); color:var(--av0-fg); } .av1 { background:var(--av1-bg); color:var(--av1-fg); } .av2 { background:var(--av2-bg); color:var(--av2-fg); }
+  .av3 { background:var(--av3-bg); color:var(--av3-fg); } .av4 { background:var(--av4-bg); color:var(--av4-fg); } .av5 { background:var(--av5-bg); color:var(--av5-fg); }
+  .avdot { position:absolute; right:-1px; bottom:-1px; width:14px; height:14px; border-radius:50%; background:var(--okc); border:2.5px solid var(--surface); }
+  .who { display:flex; gap:12px; align-items:center; min-width:0; flex:1; }
+  .who > div:not(.avatar) { min-width:0; }
+  .who h1 { margin:0; }
+  .chip.ok { background:var(--accent-bg); color:var(--okc); }
+  .sr { position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; overflow:hidden; }
+  /* renewal: member summary + payment tiles */
+  .foundcard { display:flex; flex-direction:column; align-items:flex-start; gap:10px; margin-top:12px; padding:14px; border-radius:18px; background:var(--field); box-shadow:inset 0 0 0 1px var(--line); }
+  .foundcard .meta { margin-top:2px; }
+  .foundcard .chip { white-space:nowrap; flex-shrink:0; }
+  .paytiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .paytiles button { margin:0; min-height:68px; flex-direction:column; gap:4px; display:flex; align-items:center; justify-content:center; background:var(--field); color:var(--text); box-shadow:inset 0 0 0 1.5px var(--line); font-size:15px; }
+  .paytiles button[aria-pressed="true"] { background:var(--accent-bg); color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent); }
+  .paytiles .ic { width:24px; height:24px; }
+  .paytiles .upi { font-style:italic; font-weight:800; font-size:20px; line-height:24px; letter-spacing:-.02em; }
+  #newAmount { font-size:28px; font-weight:800; letter-spacing:-.02em; min-height:60px; }
+  /* live gym */
+  #liveSearch { margin:0; }
+  .livecard { padding:12px 14px; }
+  .livecard .meta { margin-top:1px; }
+  .livecard button.small { min-height:40px; padding:8px 18px; font-size:14px; }
+  /* money dashboard */
+  .moneyhead { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
+  .moneyhead button { margin:0; }
+  .moneytop, .moneytotals { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:12px; }
+  .moneytop > .card, .moneytotals > .card { margin:0; }
+  .delta { display:inline-block; padding:4px 12px; border-radius:999px; font-size:13px; font-weight:700; background:var(--accent-bg); color:var(--okc); }
+  .delta.down { background:var(--bad-bg); color:var(--bad); }
+  .delta.flat { background:var(--field); color:var(--muted); }
+  .chart { width:100%; height:auto; display:block; margin-top:8px; }
+  .chart text { fill:var(--muted); font-size:10px; font-family:var(--font); }
+  .chart .grid { stroke:var(--line); stroke-width:1; }
+  .chart .bar { fill:var(--ink); }
+  .chart .bar.low { opacity:.55; }
+  .chart .today { font-weight:800; fill:var(--text); }
+  .txnhead { display:none; }
+  .txn { display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:14px 0; border-top:1px solid var(--line); align-items:center; }
+  .txn:first-of-type { border-top:0; }
+  .txn .t-date, .txn .t-plan, .txn .t-method { display:none; }
+  .txn .t-who { font-weight:700; } .txn .t-amt { font-weight:800; text-align:right; }
+  .txn .t-meta { color:var(--muted); font-size:14px; } .txn .t-status { text-align:right; }
+  .txn .t-act { grid-column:1 / -1; display:flex; gap:8px; margin-top:8px; }
+  .txn .t-act button { width:auto; margin:0; min-height:40px; padding:8px 14px; font-size:14px; }
+  .txn.void .t-who, .txn.void .t-amt { text-decoration:line-through; color:var(--muted); }
+  .txn .t-reason { grid-column:1 / -1; color:var(--bad); font-size:14px; }
+  @media (min-width: 700px) {
+    .moneytop { grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); }
+    .moneytotals { grid-template-columns:1fr 1fr; }
+    .txnhead, .txn { grid-template-columns:78px minmax(0, 1.5fr) minmax(0, 1fr) 64px 96px 110px; gap:0 12px; }
+    .txnhead { display:grid; padding:0 0 10px; color:var(--muted); font-size:13px; font-weight:700; border-bottom:1px solid var(--line); }
+    .txn .t-date, .txn .t-plan, .txn .t-method { display:block; }
+    .txn .t-meta { display:none; }
+    .txn .t-amt { grid-column:auto; text-align:right; }
+    .txn .t-status { text-align:left; }
+    .txn .t-act { grid-column:1 / -1; margin-top:10px; }
+    .txn .t-reason { grid-column:2 / -1; }
+  }
+  @media (hover: hover) { .paytiles button:hover { background:var(--press); } .paytiles button[aria-pressed="true"]:hover { background:var(--accent-bg); } }
+
   /* grouped settings-style menu */
   .sect { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.09em; margin:22px 8px 8px; }
   .group { background:var(--surface); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; }
@@ -156,10 +224,10 @@
     #loginView { position:static; inset:auto; max-width:440px; margin:9vh auto 0; border-radius:32px; overflow:hidden; box-shadow:0 20px 60px rgba(16,24,40,.22); }
     #loginView .brand { padding:36px 32px 32px; min-height:0; flex:none; }
     #loginView .sheet { border-radius:28px 28px 0 0; margin-top:-4px; box-shadow:none; }
-    #list, #renewals, #alerts, #membersList, #liveList, #staffList, #memberDetail, #report, #money {
+    #list, #renewals, #alerts, #membersList, #liveList, #staffList, #memberDetail, #report {
       display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start; }
-    #liveList > .card, #list > .card, #renewals > .card, #alerts > .card, #membersList > .card, #staffList > .card, #memberDetail > .card, #report > .card, #money > .card { margin:0 !important; }
-    #alerts > button, #money > h2, #report > p, #list > .card:only-child, #renewals > .card:only-child { grid-column:1 / -1; }
+    #liveList > .card, #list > .card, #renewals > .card, #alerts > .card, #membersList > .card, #staffList > .card, #memberDetail > .card, #report > .card { margin:0 !important; }
+    #alerts > button, #report > p, #list > .card:only-child, #renewals > .card:only-child { grid-column:1 / -1; }
     #addForm, #staffForm, #moreView, #checkinView, #reportsView > .card, #aboutView > .card { max-width:600px; }
     #checkinView #results { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start; max-width:none; }
     #checkinView #results > .card { margin:0; }
@@ -174,7 +242,7 @@
     body.in-app nav button { flex:none; flex-direction:row; justify-content:flex-start; gap:14px; min-height:50px; padding:10px 16px; font-size:15px; border-radius:16px; }
     body.in-app nav button.active { background:var(--accent-bg); }
     body.in-app nav .badge { position:static; margin-left:auto; order:3; }
-    #list, #renewals, #alerts, #membersList, #liveList, #staffList, #memberDetail, #report, #money, #checkinView #results { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    #list, #renewals, #alerts, #membersList, #liveList, #staffList, #memberDetail, #report, #checkinView #results { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   }
   @media (min-width: 1400px) {
     .wrap { max-width:1180px; }
@@ -252,12 +320,9 @@
     </div>
 
     <div id="liveView" class="hidden">
-      <div class="card livehero">
-        <div class="lab"><span class="livedot"></span> In the gym now</div>
-        <div class="big" id="liveCount">0</div>
-        <div class="meta">Checked in and not checked out yet. Updates by itself.</div>
-      </div>
-      <div id="liveList"></div>
+      <input id="liveSearch" type="search" placeholder="Search active members..." autocomplete="off" aria-label="Search members in the gym">
+      <span id="liveCount" class="hidden"></span>
+      <div id="liveList" style="margin-top:12px"></div>
     </div>
 
     <div id="alertsView" class="hidden"><div id="alerts"></div></div>
@@ -312,7 +377,10 @@
     </div>
 
     <div id="moneyView" class="hidden">
-      <button class="ghost" data-back="more" type="button" style="margin:0 0 12px">‹ More</button>
+      <div class="moneyhead">
+        <button class="ghost" data-back="more" type="button" style="margin:0">‹ More</button>
+        <button id="moneyCsv" class="small" type="button">Export CSV</button>
+      </div>
       <div id="money"></div>
     </div>
 
@@ -388,7 +456,8 @@
         <label for="newPhone">Mobile number (10 digits)</label>
         <input id="newPhone" type="tel" inputmode="numeric" autocomplete="off">
         <div class="meta" id="found"></div>
-        <label for="newPlan">Plan</label>
+        <div id="foundCard" class="foundcard hidden"></div>
+        <label for="newPlan">Select term</label>
         <select id="newPlan"></select>
         <div id="startBox">
           <label for="newStart">Start date</label>
@@ -400,10 +469,14 @@
           <input id="oldExpiry" type="date">
         </div>
         <div id="payBox">
-        <label for="newAmount">Amount received (₹)</label>
+        <label for="newAmount">Total amount (₹)</label>
         <input id="newAmount" type="number" min="0" inputmode="numeric">
-        <label for="newMethod">Paid by</label>
-        <select id="newMethod"><option value="">Select Cash or UPI...</option><option value="cash">Cash</option><option value="upi">UPI</option></select>
+        <label id="payLabel">Payment method</label>
+        <div class="paytiles" id="payTiles">
+          <button type="button" data-m="cash" aria-pressed="false"><svg class="ic"><use href="#i-rupee"/></svg>Cash</button>
+          <button type="button" data-m="upi" aria-pressed="false"><span class="upi">UPI</span></button>
+        </div>
+        <select id="newMethod" class="sr" tabindex="-1" aria-hidden="true"><option value="">Select Cash or UPI...</option><option value="cash">Cash</option><option value="upi">UPI</option></select>
         </div>
         <div id="pinBox">
           <label for="newPinMode">Member PIN (for QR check-in)</label>
@@ -1731,12 +1804,24 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   }
 
+  // ---------- letter avatars ----------
+  function avatar(name, dot, big) {
+    const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+    const ini = ((parts[0] || "?")[0] + (parts.length > 1 ? parts[1][0] : "")).toUpperCase();
+    let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const a = el("div", "avatar av" + (h % 6) + (big ? " lg" : ""), ini);
+    a.setAttribute("aria-hidden", "true");
+    if (dot) a.append(el("span", "avdot"));
+    return a;
+  }
+  function withAvatar(name, body, dot) { const w = el("div", "who"); w.append(avatar(name, dot), body); return w; }
+
   // ---------- tabs ----------
   let currentTab = "red";
   const TABS = {
     red:     { view: "redView",     tab: "tabRed",     title: "Red list" },
     checkin: { view: "checkinView", tab: "tabCheckin", title: "Check-in" },
-    live:    { view: "liveView",    tab: "tabLive",    title: "In the gym" },
+    live:    { view: "liveView",    tab: "tabLive",    title: "Live Gym" },
     renew:   { view: "renewView",   tab: "tabMore",    title: "Renewals" },
     alerts:  { view: "alertsView",  tab: "tabAlerts",  title: "Alerts" },
     more:    { view: "moreView",    tab: "tabMore",    title: "More" },
@@ -1896,7 +1981,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
       left.append(el("div", "meta", "Last visit " + fmtDate(istDay(r.last_visit))));
       const right = el("div", "days" + (r.days_absent < 14 ? " amber" : ""), String(r.days_absent));
       right.append(el("small", "", "days absent"));
-      row.append(left, right);
+      row.append(withAvatar(r.name, left), right);
 
       const actions = el("div", "actions");
       const call = el("a", "call", "Call"); call.href = "tel:+" + r.phone;
@@ -2000,7 +2085,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
       const n = Math.round((new Date(r.expiry_date) - today) / 86400000);
       const right = el("div", "days", n <= 0 ? "Today" : String(n));
       if (n > 0) right.append(el("small", "", n === 1 ? "day left" : "days left"));
-      row.append(left, right);
+      row.append(withAvatar(r.name, left), right);
 
       const actions = el("div", "actions");
       const call = el("a", "call", "Call"); call.href = "tel:+" + r.phone;
@@ -2122,7 +2207,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
       const left = el("div");
       left.append(el("h2", "", x.m.name));
       left.append(el("div", "meta", x.ms.plan_name + (x.ms.status === "frozen" ? " · FROZEN since " + fmtDate(x.ms.frozen_on || x.ms.start_date) : " · expires " + fmtDate(x.ms.expiry_date))));
-      row.append(left, el("div", "meta", "›"));
+      row.append(withAvatar(x.m.name, left), el("div", "meta", "›"));
       card.append(row);
       card.addEventListener("click", () => showMember(x));
       box.append(card);
@@ -2170,7 +2255,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     box.replaceChildren();
 
     const head = el("div", "card");
-    head.append(el("h1", "", m.name));
+    { const hw = el("div", "who"); hw.style.marginBottom = "6px"; hw.append(avatar(m.name, false, true), el("h1", "", m.name)); head.append(hw); }
     head.append(line("Phone", phoneShow(m.phone)));
     const editBtn = el("button", "log", "Edit name or phone"); editBtn.type = "button"; editBtn.style.marginTop = "12px";
     const editForm = el("div", "form hidden");
@@ -2518,6 +2603,33 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
     return m < 1 ? "Just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + " h " + (m % 60) + " min ago";
   };
+  const activeText = iso => {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    return (m < 60 ? m + "m" : Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m") + " active";
+  };
+  let liveRows = [];
+  function renderLive() {
+    const q = $("liveSearch").value.trim().toLowerCase();
+    const box = $("liveList"); box.replaceChildren();
+    if (!liveRows.length) { const c = el("div", "card"); c.append(el("p", "sub", "Nobody is in the gym right now.")); box.append(c); return; }
+    const list = liveRows.filter(r => !q || r.name.toLowerCase().includes(q));
+    if (!list.length) { box.append(el("p", "sub", "No match.")); return; }
+    for (const r of list) {
+      const c = el("div", "card livecard"); const row = el("div", "liverow");
+      const body = el("div"); body.append(el("h2", "", r.name), el("div", "meta", activeText(r.iso)));
+      const out = el("button", "small", "Check out"); out.type = "button";
+      out.addEventListener("click", async e => {
+        e.stopPropagation(); out.disabled = true;
+        const { error } = await db.rpc("staff_check_out", { p_member_id: r.id });
+        if (error) { out.disabled = false; say("Could not check out: " + error.message, "err"); return; }
+        loadLive(true); refreshLiveCount();
+      });
+      row.append(withAvatar(r.name, body, true), out); c.append(row);
+      c.style.cursor = "pointer"; c.addEventListener("click", () => refreshMember(r.id));
+      box.append(c);
+    }
+  }
+  $("liveSearch").addEventListener("input", renderLive);
   async function loadLive(quiet) {
     if (!quiet) { $("liveList").replaceChildren(); $("count").textContent = "Loading..."; }
     const r = await fetchLive();
@@ -2531,28 +2643,12 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
       names = new Map(ms.map(m => [m.id, m.name]));
     }
     if (currentTab !== "live") return;
-    say(""); $("count").textContent = "";
+    say("");
+    $("count").textContent = ids.length + (ids.length === 1 ? " active member" : " active members") + " \u2022 Real-time floor status";
     $("liveCount").textContent = String(ids.length);
     setLiveBadge(ids.length);
-    $("liveList").replaceChildren();
-    if (!ids.length) { const c = el("div", "card"); c.append(el("p", "sub", "Nobody is in the gym right now.")); $("liveList").append(c); return; }
-    for (const id of ids) {
-      const iso = r.latest.get(id);
-      const c = el("div", "card"); const row = el("div", "liverow");
-      const l = el("div"); l.append(el("h2", "", names.get(id) || "Member"),
-        el("div", "meta", "Checked in at " + new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })));
-      const rt = el("div", "liveright"); rt.append(el("div", "ago", agoText(iso)));
-      const out = el("button", "ghost small", "Check out"); out.type = "button";
-      out.addEventListener("click", async e => {
-        e.stopPropagation(); out.disabled = true;
-        const { error } = await db.rpc("staff_check_out", { p_member_id: id });
-        if (error) { out.disabled = false; say("Could not check out: " + error.message, "err"); return; }
-        loadLive(true); refreshLiveCount();
-      });
-      rt.append(out); row.append(l, rt); c.append(row);
-      c.style.cursor = "pointer"; c.addEventListener("click", () => refreshMember(id));
-      $("liveList").append(c);
-    }
+    liveRows = ids.map(id => ({ id, name: names.get(id) || "Member", iso: r.latest.get(id) }));
+    renderLive();
   }
 
   // ---------- alerts ----------
@@ -2641,41 +2737,102 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     return card;
   }
 
+  const dayPlus = (str, n) => { const d = new Date(str + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const shortRs = v => v >= 100000 ? "\u20B9" + (v / 100000).toFixed(1).replace(/\.0$/, "") + "L" : v >= 1000 ? "\u20B9" + (v / 1000).toFixed(1).replace(/\.0$/, "") + "k" : "\u20B9" + v;
+  const niceMax = v => { if (v <= 0) return 1000; const p = Math.pow(10, Math.floor(Math.log10(v))); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+
+  function weekChart(perDay, todayIdx) {
+    const W = 320, H = 170, L = 38, T = 10, B = 24, ph = H - T - B, pw = W - L - 6;
+    const max = niceMax(Math.max(...perDay) / 100);
+    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", "aria-label": "Revenue for each day of this week" });
+    for (let i = 0; i <= 2; i++) {
+      const y = T + ph - (ph * i / 2);
+      svg.append(svgEl("line", { x1: L, x2: W - 6, y1: y, y2: y, class: "grid" }));
+      svg.append(svgEl("text", { x: L - 6, y: y + 3, "text-anchor": "end" }, shortRs(max * i / 2)));
+    }
+    const slot = pw / 7, bw = slot * 0.52;
+    perDay.forEach((p, i) => {
+      const h = Math.max(p > 0 ? 2 : 0, ph * (p / 100) / max), x = L + slot * i + (slot - bw) / 2;
+      const bar = svgEl("rect", { x, y: T + ph - h, width: bw, height: h, rx: 4, class: "bar" + (i > todayIdx ? " low" : "") });
+      bar.append(svgEl("title", {}, DAYS[i] + ": " + rs(p)));
+      svg.append(bar);
+      svg.append(svgEl("text", { x: x + bw / 2, y: H - 7, "text-anchor": "middle", class: i === todayIdx ? "today" : "" }, DAYS[i][0]));
+    });
+    return svg;
+  }
+
   async function loadMoney() {
     const box = $("money");
     box.replaceChildren();
     $("count").textContent = "Loading...";
     const today = istDay(Date.now());
-    const { data, error } = await db.from("renewal_payments")
+    const monthStart = today.slice(0, 8) + "01";
+    const idx = (new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7;     // Monday = 0
+    const weekStart = dayPlus(today, -idx), lastStart = dayPlus(weekStart, -7);
+    const since = (lastStart < monthStart ? lastStart : monthStart) + "T00:00:00+05:30";
+    const { data: all, error } = await db.from("renewal_payments")
       .select("id,plan_name,amount_paise,method,paid_at,voided_at,void_reason,members(name)")
-      .gte("paid_at", today.slice(0, 8) + "01T00:00:00+05:30")
+      .gte("paid_at", since)
       .order("paid_at", { ascending: false });
     if (currentTab !== "money") return;
     box.replaceChildren();
-    $("count").textContent = "";
-    if (error) { say("Could not load payments: " + error.message, "err"); return; }
-    const valid = data.filter(r => !r.voided_at);
-    const todays = valid.filter(r => istDay(r.paid_at) === today);
-    box.append(totalsCard("Today", todays), totalsCard("This month", valid));
+    $("count").textContent = "Owner view \u2022 Real-time";
+    if (error) { say("Could not load payments: " + error.message, "err"); $("count").textContent = ""; return; }
+    const sumOf = list => list.reduce((t, r) => t + r.amount_paise, 0);
+    const valid = all.filter(r => !r.voided_at);
+    const dayOf = r => istDay(r.paid_at);
+    const perDay = DAYS.map((_, i) => sumOf(valid.filter(r => dayOf(r) === dayPlus(weekStart, i))));
+    const thisWeek = sumOf(valid.filter(r => dayOf(r) >= weekStart && dayOf(r) <= today));
+    const lastSame = sumOf(valid.filter(r => dayOf(r) >= lastStart && dayOf(r) <= dayPlus(lastStart, idx)));
+    const data = all.filter(r => dayOf(r) >= monthStart);      // payments shown below: this month
+    const monthRows = data.filter(r => !r.voided_at);
+    const todays = valid.filter(r => dayOf(r) === today);
+
+    // top row: weekly total + chart
+    const top = el("div", "moneytop");
+    const c1 = el("div", "card");
+    c1.append(el("div", "lab", "Weekly revenue"), el("div", "big", rs(thisWeek)), el("div", "meta", "Monday to today"));
+    let chip;
+    if (lastSame > 0) {
+      const pct = (thisWeek - lastSame) / lastSame * 100;
+      chip = el("span", "delta" + (pct < 0 ? " down" : ""), (pct >= 0 ? "+" : "\u2212") + Math.abs(pct).toFixed(1) + "% vs same days last week");
+    } else chip = el("span", "delta flat", "No payments on the same days last week");
+    chip.style.marginTop = "12px"; c1.append(chip);
+    const c2 = el("div", "card"); c2.append(el("div", "lab", "This week (Mon to Sun)"), weekChart(perDay, idx));
+    top.append(c1, c2); box.append(top);
+
+    const tot = el("div", "moneytotals"); tot.append(totalsCard("Today", todays), totalsCard("This month", monthRows)); box.append(tot);
+
     if (data.length === 0) { box.append(el("p", "sub", "No payments this month.")); return; }
-    box.append(el("h2", "", "Payments this month"));
+
+    // transactions
+    const tx = el("div", "card");
+    tx.append(el("h2", "", "Recent transactions"));
+    const head = el("div", "txnhead");
+    for (const h of ["Date", "Member", "Plan", "Method", "Amount", "Status"]) head.append(el("div", "", h));
+    head.style.marginTop = "10px";
+    tx.append(head);
     for (const r of data) {
-      const card = el("div", "card");
+      const row = el("div", "txn" + (r.voided_at ? " void" : ""));
+      const dShort = new Date(r.paid_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
       const when = new Date(r.paid_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-      const title = el("h2", "", (r.members ? r.members.name : "Member") + " · " + rs(r.amount_paise));
-      if (r.voided_at) title.style.textDecoration = "line-through";
-      card.append(title);
-      card.append(el("div", "meta", r.plan_name + " · " + (r.method === "upi" ? "UPI" : "Cash") + " · " + when));
+      const mName = r.members ? r.members.name : "Member", mth = r.method === "upi" ? "UPI" : "Cash";
+      row.append(el("div", "t-date", dShort), el("div", "t-who", mName), el("div", "t-plan", r.plan_name), el("div", "t-method", mth),
+        el("div", "t-amt", rs(r.amount_paise)), el("div", "t-meta", r.plan_name + " \u00B7 " + mth + " \u00B7 " + when));
+      const st = el("div", "t-status"); st.append(el("span", "chip " + (r.voided_at ? "bad" : "ok"), r.voided_at ? "Undone" : "Completed")); row.append(st);
       if (r.voided_at) {
-        card.append(el("div", "meta warn", "Undone: " + (r.void_reason || "")));
+        row.append(el("div", "t-reason", "Undone: " + (r.void_reason || "")));
       } else {
-        const row = el("div", "actions"); row.style.marginTop = "10px";
+        const act = el("div", "t-act");
         const cb = el("button", "log", "Correct"); cb.type = "button";
         const ub = el("button", "log", "Undo payment"); ub.type = "button";
         cb.addEventListener("click", async () => {
           const amt = prompt("Correct amount in rupees:", String(r.amount_paise / 100));
           if (amt === null) return;
-          const rupees = Number(amt.replace(/[₹,\s]/g, ""));
+          const rupees = Number(amt.replace(/[\u20B9,\s]/g, ""));
           if (!isFinite(rupees) || rupees < 0 || amt.trim() === "") { say("Enter a valid amount.", "err"); return; }
           const m = (prompt("Payment method: type cash or upi", r.method) || "").trim().toLowerCase();
           if (!m) return;
@@ -2692,17 +2849,27 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
           const reason = prompt("Why is this payment being undone? (required)\nThis also cancels the membership term it paid for.");
           if (reason === null) return;
           if (!reason.trim()) { say("A reason is required.", "err"); return; }
-          if (!confirm("Undo " + rs(r.amount_paise) + " from " + (r.members ? r.members.name : "this member") + "? Their membership term from this payment will be cancelled.")) return;
+          if (!confirm("Undo " + rs(r.amount_paise) + " from " + mName + "? Their membership term from this payment will be cancelled.")) return;
           cb.disabled = ub.disabled = true; say("Undoing...");
           const { error: e } = await db.rpc("void_payment", { p_payment_id: r.id, p_reason: reason.trim() });
           if (e) { cb.disabled = ub.disabled = false; say("Could not undo: " + e.message, "err"); return; }
           await loadMoney(); say("Payment undone.", "ok");
         });
-        row.append(cb, ub); card.append(row);
+        act.append(cb, ub); row.append(act);
       }
-      box.append(card);
+      tx.append(row);
     }
+    box.append(tx);
+    moneyExport = data;
   }
+  let moneyExport = [];
+  $("moneyCsv").addEventListener("click", () => {
+    if (!moneyExport.length) { say("No payments this month to export.", "err"); return; }
+    downloadCsv("payments " + istDay(Date.now()).slice(0, 7) + ".csv",
+      ["Date and time", "Member", "Plan", "Amount (INR)", "Method", "Status", "Undo reason"],
+      moneyExport.slice().reverse().map(x => [timeIST(x.paid_at), x.members ? x.members.name : "", x.plan_name,
+        (x.amount_paise / 100).toFixed(2), methodName(x.method), x.voided_at ? "Undone" : "Valid", x.void_reason || ""]));
+  });
 
   // ---------- add member ----------
   for (const name of Object.keys(PLANS)) { const o = el("option", "", name); o.value = name; $("newPlan").append(o); }
@@ -2717,6 +2884,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
       if (found) {
         const t = renewTerm();
         $("found").textContent = $("found").textContent.split(" | ")[0] + " | New term " + fmtDate(t.start) + " to " + fmtDate(t.end);
+        const ft = $("foundTerm"); if (ft) ft.textContent = "New term " + fmtDate(t.start) + " to " + fmtDate(t.end);
       }
       return;
     }
@@ -2735,7 +2903,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
   }
   async function lookupMember() {
     const seq = ++lookupSeq;
-    found = null;
+    found = null; hideFoundCard();
     $("found").className = "meta";
     $("found").textContent = "";
     showNewEnd();
@@ -2746,7 +2914,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
       .select("id,name,status,memberships(plan_name,expiry_date,status)")
       .eq("phone", "91" + phone).limit(1);
     if (seq !== lookupSeq) return;
-    const warn = t => { $("found").className = "meta warn"; $("found").textContent = t; };
+    const warn = t => { hideFoundCard(); $("found").className = "meta warn"; $("found").textContent = t; };
     if (error) return warn("Search failed: " + error.message);
     const m = data[0];
     if (!m) return warn("No member has this number. Check it, or add them as a new joiner.");
@@ -2763,6 +2931,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
     const expired = ended || ms.expiry_date < dateInDays(0);
     $("found").textContent = m.name + " · " + ms.plan_name + (ms.status === "cancelled" ? " cancelled (was due " : expired ? " expired " : " expires ") + ms.expiry_date + (ms.status === "cancelled" ? ")" : "");
     if (PLANS[ms.plan_name]) { $("newPlan").value = ms.plan_name; $("newAmount").value = PRICES[ms.plan_name]; }
+    showFoundCard(m.name, ms.plan_name, ms.expiry_date, expired);
     showNewEnd();
   }
   // Expired: the new term starts today. Still running: the day after it ends.
@@ -2801,10 +2970,23 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
   $("newType").addEventListener("change", () => { showType(); say(""); lookupMember(); });
   $("newPhone").addEventListener("input", lookupMember);
 
+  function syncPay() { for (const b of document.querySelectorAll("#payTiles button")) b.setAttribute("aria-pressed", String(b.dataset.m === $("newMethod").value)); }
+  for (const b of document.querySelectorAll("#payTiles button")) b.addEventListener("click", () => { $("newMethod").value = b.dataset.m; syncPay(); });
+  $("addForm").addEventListener("reset", () => setTimeout(syncPay, 0));
+  function hideFoundCard() { $("foundCard").classList.add("hidden"); $("foundCard").replaceChildren(); $("found").classList.remove("hidden"); }
+  function showFoundCard(name, plan, expiry, expired) {
+    const c = $("foundCard"); c.replaceChildren();
+    const body = el("div"); body.append(el("h2", "", name), el("div", "meta", plan + " \u00B7 " + (expired ? "expired " : "expires ") + fmtDate(expiry)));
+    const term = el("div", "meta"); term.id = "foundTerm"; body.append(term);
+    const n = Math.round((new Date(expiry) - new Date(dateInDays(0))) / 86400000);
+    const chip = el("span", "chip " + (n < 0 ? "bad" : n <= 7 ? "warn" : ""), n < 0 ? "Expired " + (-n) + (n === -1 ? " day ago" : " days ago") : n === 0 ? "Expires today" : "Expiring in " + n + (n === 1 ? " day" : " days"));
+    c.append(withAvatar(name, body), chip);
+    c.classList.remove("hidden"); $("found").classList.add("hidden");
+  }
   function resetAddForm() {
     $("addForm").reset();
     found = null; lookupSeq++;
-    $("found").textContent = "";
+    $("found").textContent = ""; hideFoundCard();
     showType();
     $("newStart").value = dateInDays(0);
     $("newAmount").value = PRICES[$("newPlan").value];
@@ -2971,7 +3153,7 @@ var QRCode=__r('index');window.makeQR=function(t){var q=new QRCode(-1,QRErrorCor
         btn.textContent = "✓ Checked in"; btn.classList.add("done");
         say("Checked in " + m.name + ".", "ok");
       });
-      row.append(info, btn);
+      row.append(withAvatar(m.name, info), btn);
       const pinBtn = el("button", "log", "Set / reset PIN"); pinBtn.type = "button"; pinBtn.style.marginTop = "12px";
       pinBtn.addEventListener("click", async () => {
         if (!confirm("Create a new PIN for " + m.name + "? Any old PIN will stop working.")) return;
